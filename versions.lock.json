@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "edition": "4.1.0",
+  "edition": "4.1.1",
   "engine": "1.5.0",
   "node": {
     "version": "22.20.0",
@@ -20,7 +20,7 @@
   },
   "ffmpeg": {
     "version": "8.1.2",
-    "url": "https://www.gyan.dev/ffmpeg/builds/packages/ffmpeg-8.1.2-full_build.7z",
+    "url": "https://github.com/GyanD/codexffmpeg/releases/download/8.1.2/ffmpeg-8.1.2-full_build.7z",
     "sha256": "0fff188997a499b5382e0f66e845d4556c48c54f0113ebed4853d556dbdd7059",
     "bytes": 166721853,
     "license": "GPL-3.0",

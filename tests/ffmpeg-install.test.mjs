@@ -36,6 +36,11 @@ test('the lock pins the 7zr extractor and rejects an ffmpeg entry without it', (
   assert.throws(() => validateLock({...lock, ffmpeg: bare}), /ffmpeg\.extractor/);
 });
 
+// gyan.dev deletes a release build once a newer one ships, so the pinned address there dies with a 404.
+test('ffmpeg is pinned to a permanent versioned GitHub release of the official build', () => {
+  assert.equal(pins.url, `https://github.com/GyanD/codexffmpeg/releases/download/${pins.version}/ffmpeg-${pins.version}-full_build.7z`);
+});
+
 test('install downloads both pins, unpacks into staging, moves both programs and writes the report', async t => {
   const root = await sandbox(t), {calls, download, unpack, check} = fakes();
   const report = await installPinnedFfmpeg(pins, {root, download, unpack, check});
