@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {promises as fs} from 'node:fs';
 import path from 'node:path';
 import {ROOT} from '../scripts/lib/project-paths.mjs';
-import {BROWSER_RETRY_DELAYS_MS, PACKAGES_TIMEOUT_MS, runProcess, setupSteps} from '../scripts/lib/studio-setup.mjs';
+import {BROWSER_RETRY_DELAYS_MS, PACKAGES_TIMEOUT_MS, platformProblem, runProcess, setupSteps} from '../scripts/lib/studio-setup.mjs';
+import {npmCliBeside, resolveNpmCommand} from '../scripts/lib/npm-command.mjs';
 import {classifySetupError} from '../scripts/lib/setup-failure.mjs';
 
 const lock = JSON.parse(await fs.readFile(path.join(ROOT, 'versions.lock.json'), 'utf8'));
@@ -39,6 +40,36 @@ test('packages run npm ci with network retries and once more from the cache afte
   assert.ok(!calls[0].args.includes('--prefer-offline'));
   assert.ok(calls[1].args.includes('--prefer-offline'));
   assert.equal(calls[0].options.timeoutMs, PACKAGES_TIMEOUT_MS);
+});
+
+test('npm is taken from the running Node, then from the portable Node, and is never guessed', () => {
+  const running = path.join('C:', 'bare', 'node.exe'), portable = path.join('D:', 'studio', 'Tools', 'node', 'node.exe');
+  const withNpm = (...nodes) => ({nodes: [running, portable], exists: file => nodes.map(npmCliBeside).includes(file)});
+  assert.deepEqual(resolveNpmCommand(['ci'], withNpm(running, portable)), {command: running, args: [npmCliBeside(running), 'ci']});
+  assert.deepEqual(resolveNpmCommand(['ci'], withNpm(portable)), {command: portable, args: [npmCliBeside(portable), 'ci']});
+  assert.equal(resolveNpmCommand(['ci'], withNpm()), null);
+});
+
+test('a Node without npm gets the pinned portable Node, then installs the packages with its npm', async t => {
+  const root = await sandbox(t), calls = [];
+  const portable = path.join(root, 'Tools', 'node', 'node.exe');
+  let installed = false;
+  const resolveNpm = args => installed ? {command: portable, args: [npmCliBeside(portable), ...args]} : null;
+  const run = async (command, args) => { calls.push({command, args}); if (args.some(arg => arg.endsWith('install-node.ps1'))) installed = true; };
+  await assert.rejects(stepOf(root, 'packages', {run, resolveNpm, ...roomy}).run(() => {})); // The empty sandbox then fails the dependency check.
+  assert.deepEqual(calls.map(call => call.command), ['powershell.exe', portable]);
+  assert.ok(calls[0].args.includes('-PortableOnly'), 'a system Node elsewhere on PATH must not satisfy the request');
+  assert.ok(calls[1].args.includes('ci'));
+});
+
+test('a portable Node that still has no npm stops with a clear error instead of a missing module', async t => {
+  const root = await sandbox(t);
+  await assert.rejects(stepOf(root, 'packages', {run: async () => {}, resolveNpm: () => null, ...roomy}).run(() => {}), /npm was not found/);
+});
+
+test('setup is refused in one line outside Windows', () => {
+  assert.equal(platformProblem('win32'), null);
+  for (const platform of ['darwin', 'linux']) assert.match(platformProblem(platform), /ويندوز/);
 });
 
 test('packages do not rerun after a full disk and refuse to start without space', async t => {

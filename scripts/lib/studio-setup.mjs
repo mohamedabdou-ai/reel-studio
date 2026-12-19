@@ -22,6 +22,10 @@ export const STEP_NEEDS = Object.freeze({
 const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
 const tagged = (message, reason) => Object.assign(new Error(message), {reason});
 
+// The pinned browser, FFmpeg and transcription tool are Windows programs, so setup elsewhere could never finish.
+export const platformProblem = (platform = process.platform) => platform === 'win32' ? null
+  : 'Reel Studio بيشتغل على ويندوز 64-bit بس، والجهاز ده مش ويندوز. مفيش حاجة اتنزّلت.';
+
 
 
 export const BROWSER_HOMES = Object.freeze({engine: 'engine/node_modules/.remotion', root: '.remotion'});
@@ -51,7 +55,7 @@ export function browserHomeProblem(root) {
 
 export function runProcess(command, args, {cwd, timeoutMs = STEP_TIMEOUT_MS, spawnImpl = spawn}) {
   return new Promise((resolve, reject) => {
-    const name = path.basename(args[0] === '-e' ? command : args[0] ?? command);
+    const name = path.basename(args[0]?.startsWith('-') ? command : args[0] ?? command);
     const child = spawnImpl(command, args, {cwd, stdio: ['ignore', 'pipe', 'pipe'], windowsHide: true, shell: false, env: process.env});
     // Output still reaches the setup log through this process's own streams; the last 4 KB also explain a failure.
     let tail = '';
@@ -90,7 +94,7 @@ export async function linkTree(source, target) {
   }
 }
 
-export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, installFfmpeg = async (...args) => (await import('./ffmpeg-install.mjs')).installPinnedFfmpeg(...args)} = {}) {
+export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, resolveNpm, installFfmpeg = async (...args) => (await import('./ffmpeg-install.mjs')).installPinnedFfmpeg(...args)} = {}) {
   const at = (relative) => path.join(root, ...relative.split('/'));
   const space = (id) => assertFreeSpace(root, STEP_NEEDS[id], statfs ? {statfs} : {});
   const engine = at('engine');
@@ -122,8 +126,14 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
       run: async (log) => {
         await assertPackagesLocal();
         await space('packages');
+        const npmCommand = resolveNpm ?? ((args) => resolveNpmCommand(args, {nodes: [process.execPath, at('Tools/node/node.exe')]}));
+        if (!npmCommand([])) {
+          log('packages: this Node has no npm beside it; installing the pinned portable Node');
+          await run('powershell.exe', ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', at('scripts/install-node.ps1'), '-PortableOnly'], {cwd: root});
+          if (!npmCommand([])) throw new Error('npm was not found next to Node, and the portable Node did not bring it');
+        }
         const install = (extra = []) => {
-          const npm = resolveNpmCommand(['ci', '--ignore-scripts', '--no-audit', '--no-fund', ...NPM_RETRY_ARGS, ...extra]);
+          const npm = npmCommand(['ci', '--ignore-scripts', '--no-audit', '--no-fund', ...NPM_RETRY_ARGS, ...extra]);
           return run(npm.command, npm.args, {cwd: engine, timeoutMs: PACKAGES_TIMEOUT_MS});
         };
         log('npm ci --ignore-scripts (engine/)');

@@ -2,6 +2,10 @@
 
 The studio folder is also the user's workspace. All downloads, dependencies and scratch stay here. Run commands yourself and relay the Arabic line; act on the JSON result. A completed download or saved profile is not a passed doctor check.
 
+## Which computer
+
+Windows 64-bit only. On macOS or Linux stop before downloading anything and tell the user in one line that the studio does not run there yet; do not adapt the setup or the tracked files.
+
 ## Which Node
 
 Run `node --version`. v22.20.0 or newer: use `node`. Missing or older: run

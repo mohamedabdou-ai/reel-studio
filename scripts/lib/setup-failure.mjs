@@ -17,8 +17,8 @@ const PATTERNS = [
   ['timeout', /did not finish within \d+ s/],
   ['file-locked', /\b(?:EPERM|EBUSY|EACCES)\b|operation not permitted|resource busy or locked|being used by another process/i],
   ['path', /\bENAMETOOLONG\b|path too long|must be a regular project-local directory|package\.json.*فوق/i],
-  ['hash', /SHA-256/],
-  ['network', /\b(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|ERR_SOCKET_TIMEOUT|UND_ERR_[A-Z_]+)\b|socket hang up|fetch failed|getaddrinfo|network request/i],
+  ['hash', /SHA-256|\bEINTEGRITY\b/],
+  ['network', /\b(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|ENOTFOUND|EAI_AGAIN|EAI_FAIL|EPROTO|E5\d\d|ERR_SOCKET_TIMEOUT|ERR_STREAM_PREMATURE_CLOSE|ERR_SSL_[A-Z_]+|UND_ERR_[A-Z_]+|CERT_HAS_EXPIRED|(?:DEPTH_ZERO_)?SELF_SIGNED_CERT(?:_IN_CHAIN)?|UNABLE_TO_(?:VERIFY|GET)_[A-Z_]+)\b|socket hang up|fetch failed|getaddrinfo|network request/i],
   ['extract', /\b7zr(?:\.exe)?\b.*(?:failed|exited)|Unexpected FFmpeg version|Missing required filter/i],
   // Installer messages may arrive without their reason through a child process.
   ['extract', /\b7zr could not unpack\b|\bThe unpacked ffmpeg\.exe did not run\b|\bff(?:mpeg|probe)\.exe is missing from ffmpeg-[^\r\n]+-full_build\.7z\b/i],

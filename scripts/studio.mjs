@@ -9,7 +9,7 @@ import {ROOT} from './lib/project-paths.mjs';
 import {DOCTOR_DIR, describeFailures, doctorProps, quickChecks, renderDoctor} from './lib/studio-doctor.mjs';
 import {checkForUpdate, pullUpdate, resolveGit, STORE_FAREWELL} from './lib/studio-git.mjs';
 import {readLock} from './lib/studio-lock.mjs';
-import {runSetup, setupSteps} from './lib/studio-setup.mjs';
+import {platformProblem, runSetup, setupSteps} from './lib/studio-setup.mjs';
 import {LOG_FILE, STEP_IDS, describeSetup, readSetupState, workerAlive, workerSteps, writeSetupState} from './lib/studio-state.mjs';
 import {recordStudioEvent, flushStudioEvents} from './lib/studio-stats.mjs';
 
@@ -82,6 +82,8 @@ const commands = {
   async setup(rest) {
     const {values} = parseArgs({args: rest, options: {worker: {type: 'boolean'}, foreground: {type: 'boolean'}, steps: {type: 'string'}}, strict: true});
     const stepIds = parseSteps(values.steps);
+    const unsupported = platformProblem();
+    if (unsupported) return report(unsupported, {ok: false, status: 'unsupported', platform: process.platform, next: null});
     if (values.worker) {
       const {line, json} = await runWorker(workerSteps(stepIds, await readSetupState(ROOT)));
       return report(line, json);

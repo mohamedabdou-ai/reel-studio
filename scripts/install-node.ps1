@@ -1,14 +1,20 @@
-# Ensures a Node.js 22.20+ x64 for this folder without admin rights.
+# Ensures a Node.js 22.20+ x64 with npm for this folder without admin rights.
 # Prints one JSON line: {"ok":true,"node":"<path>","source":"portable|system|downloaded"} or {"ok":false,"error":"..."}.
 # ASCII only on purpose: Windows PowerShell 5.1 reads BOM-less scripts in the ANSI code page.
+# -PortableOnly ignores the system Node: setup asks for it when the Node it runs under has no npm.
+param([switch]$PortableOnly)
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
+# Started from PowerShell 7, Windows PowerShell inherits its module path and then cannot load Get-FileHash.
+$env:PSModulePath = Join-Path $PSHOME 'Modules'
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $root = [IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..'))
 $portable = Join-Path $root 'Tools\node\node.exe'
 
 function Test-Node([string]$exe) {
   if (-not $exe -or -not (Test-Path -LiteralPath $exe)) { return $false }
+  # Setup runs the npm that ships beside node.exe; a copy without it cannot install the packages.
+  if (-not (Test-Path -LiteralPath (Join-Path (Split-Path -Parent $exe) 'node_modules\npm\bin\npm-cli.js'))) { return $false }
   $info = & $exe -p "process.versions.node + ' ' + process.arch" 2>$null
   if ($LASTEXITCODE -ne 0 -or -not $info) { return $false }
   $parts = "$info".Trim().Split(' ')
@@ -23,7 +29,7 @@ function Write-Result([hashtable]$result, [int]$code) {
 try {
   if (Test-Node $portable) { Write-Result @{ ok = $true; node = $portable; source = 'portable' } 0 }
   $system = Get-Command node.exe -ErrorAction SilentlyContinue | Select-Object -First 1
-  if ($system -and (Test-Node $system.Source)) { Write-Result @{ ok = $true; node = $system.Source; source = 'system' } 0 }
+  if (-not $PortableOnly -and $system -and (Test-Node $system.Source)) { Write-Result @{ ok = $true; node = $system.Source; source = 'system' } 0 }
 
   $lock = Get-Content -LiteralPath (Join-Path $root 'versions.lock.json') -Raw -Encoding UTF8 | ConvertFrom-Json
   $version = $lock.node.version
