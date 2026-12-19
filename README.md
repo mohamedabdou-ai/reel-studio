@@ -7,6 +7,10 @@
 <h1 align="center">Reel Studio 4.1 🎬</h1>
 
 <p align="center">
+  <a href="https://youtu.be/nm8zi7LHgyU"><img src="docs/images/readme/video.jpg" alt="شاهد على يوتيوب: تثبيت Reel Studio خطوة بخطوة، من التحميل إلى أول فيديو" width="720"></a>
+</p>
+
+<p align="center">
   <a href="#start"><img src="docs/images/readme/start.png" alt="ابدأ التثبيت المجاني في ٣ خطوات" width="480"></a>
 </p>
 
