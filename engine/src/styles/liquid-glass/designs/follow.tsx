@@ -2,7 +2,7 @@ import {displayWeight as headlineWeight} from '../../../style-kit/design-safety'
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
 import type {FamilyDesignProps} from '../../family-designs';
-import {C, DIM, GLOW, rgba, ramp, fit, RIM_MASK, Glass, Check, DesignScene, X0, CW} from './kit';
+import {C, DIM, GLOW, rgba, ramp, fit, widthOf, RIM_MASK, Glass, Check, DesignScene, X0, CW} from './kit';
 // ---- follow ----
 const FOLLOW = {x: X0, y: 296, w: CW, h: 850, tap: 80, btnW: 640, btnH: 140, btnTop: 626};
 const FollowBody: React.FC<{d: any; n: string}> = ({d}) => {
@@ -12,7 +12,8 @@ const FollowBody: React.FC<{d: any; n: string}> = ({d}) => {
   const act = ramp(f, tap + 2, 10);
   const letter = d.handle.replace('@', '').slice(0, 1).toUpperCase();
   const angle = f * 2.4;
-  const h = fit(d.handle, d.display, 700, 780, {size: 108, min: 70, lines: 1}, 1.15);
+  // An account name too long for its smallest size gets smaller still and stays on the glass.
+  const big = fit(d.handle, d.display, 700, 780, {size: 108, min: 70, lines: 1}, 1.15).size, handleSize = Math.floor(big * Math.min(1, (CW - 80) / widthOf(d.handle, d.display, big, headlineWeight(d.display, 'Grid Sans', 700))));
   const m = fit(d.message, d.font, 500, 800, {size: 54, min: 38, lines: 1}, 1.3);
   const A = 310;
   return <Glass x={FOLLOW.x} y={FOLLOW.y} w={FOLLOW.w} h={FOLLOW.h} r={64} at={4} dark={0.55} sweepAt={tap + 2}>
@@ -24,9 +25,9 @@ const FollowBody: React.FC<{d: any; n: string}> = ({d}) => {
         boxShadow: 'inset 0 0 0 1.5px rgba(255,255,255,0.35)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: d.display, fontWeight: 700, fontSize: 160, color: '#fff', direction: 'ltr',
         textShadow: GLOW}}>{letter}</div>
     </div>
-    <div style={{position: 'absolute', top: 384, [d.copy.opposite]: 0, width: FOLLOW.w, textAlign: 'center', fontFamily: d.display, fontWeight: 700, fontSize: h.size, lineHeight: 1.15, color: '#fff', direction: 'ltr',
+    <div style={{position: 'absolute', top: 384, [d.copy.opposite]: 0, width: FOLLOW.w, textAlign: 'center', fontFamily: d.display, fontWeight: 700, fontSize: handleSize, lineHeight: 1.15, color: '#fff', direction: 'ltr',
       textShadow: GLOW, opacity: ramp(f, 14, 16), transform: `translateY(${(1 - ramp(f, 14, 20)) * 24}px)`}}>{d.handle}</div>
-    <div style={{position: 'absolute', top: 384 + h.size * 1.15 + 12, [d.copy.opposite]: 0, width: FOLLOW.w, textAlign: 'center', fontFamily: d.font, fontWeight: 500, fontSize: m.size, lineHeight: 1.3, color: DIM, direction: d.copy.dir,
+    <div style={{position: 'absolute', top: 384 + handleSize * 1.15 + 12, [d.copy.opposite]: 0, width: FOLLOW.w, textAlign: 'center', fontFamily: d.font, fontWeight: 500, fontSize: m.size, lineHeight: 1.3, color: DIM, direction: d.copy.dir,
       opacity: ramp(f, 22, 16)}}>{d.message}</div>
     <div style={{position: 'absolute', [d.copy.opposite]: (FOLLOW.w - btnW) / 2, top: FOLLOW.btnTop, width: btnW, height: btnH, borderRadius: btnH / 2, transform: `scale(${press})`,
       boxShadow: `0 0 ${70 * act}px ${rgba(C.cyan, 0.5 * act)}, 0 24px 50px rgba(0,0,0,0.35)`}}>

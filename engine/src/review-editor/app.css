@@ -1,8 +1,5 @@
-/* Same reset the Remotion bundle gets from `@import "tailwindcss"` in src/index.css: the engine's
-   components were authored against Tailwind's preflight (border-box, zero margins, video/img rules),
-   so the preview must have it or layouts drift from the export. Utilities are NOT needed: no engine
-   component that reaches PreparedEdit uses Tailwind classes. Panel files may `import "./x.css"`; esbuild
-   concatenates every CSS import into this one /app.css. */
+/* The editor's own reset. Panel files may `import "./x.css"`: esbuild puts every CSS import into this one /app.css, and the build wraps it in one
+   cascade layer. */
 @import "tailwindcss/preflight.css";
 
 :root {
@@ -19,9 +16,17 @@
   color-scheme: dark;
 }
 
-html, body, #root { height: 100%; }
-html { font-family: Cairo, Tajawal, ui-sans-serif, system-ui, sans-serif; line-height: 1.5; }
-body { background: var(--bg); color: var(--text); font-size: 14px; }
+/* An export is drawn on a page with no styles at all, and so is the film here: what a design does not say itself (a face, a size, a colour, a margin)
+   must not come from the editor, or the preview shows another picture than the video. `.rv-film` (shell/BarePage.tsx) gives nothing down, and what
+   stands in it is outside every rule of this layer but Remotion's own (border-box). Text is measured in nodes put straight on the body, so the body
+   is bare too. */
+html { height: 100%; }
+body { all: initial; display: block; height: 100%; background: var(--bg); -webkit-locale: inherit; }
+.rv-film { all: initial; display: contents; cursor: inherit; pointer-events: inherit; user-select: inherit; visibility: inherit; -webkit-locale: revert-layer; }
+body > :not([id]), #root .rv-film *, #root .rv-film ::before, #root .rv-film ::after { all: revert-layer; }
+body > :not([id]), #root .rv-film * { box-sizing: border-box; }
+
+#root { height: 100%; color-scheme: dark; color: var(--text); font: 14px/1.5 Cairo, Tajawal, ui-sans-serif, system-ui, sans-serif; tab-size: 4; }
 button { font: inherit; color: inherit; background: var(--surface-2); border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; cursor: pointer; }
 button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: 0.4; cursor: not-allowed; }
@@ -62,7 +67,7 @@ h3 { font-weight: 700; margin: 14px 0 6px; }
 
 .boundary { padding: 12px; border: 1px solid var(--bad); border-radius: 8px; background: #2a1719; }
 .boundary pre { white-space: pre-wrap; margin: 8px 0; font: 12px ui-monospace, Consolas, monospace; }
-#fatal { position: fixed; inset-inline: 0; bottom: 0; max-height: 40%; overflow: auto; margin: 0; padding: 8px 14px; background: #3a1214; color: #ffb3b0; font: 12px ui-monospace, Consolas, monospace; white-space: pre-wrap; z-index: 99; }
+#fatal { color-scheme: dark; direction: rtl; position: fixed; inset-inline: 0; bottom: 0; max-height: 40%; overflow: auto; margin: 0; padding: 8px 14px; background: #3a1214; color: #ffb3b0; font: 12px ui-monospace, Consolas, monospace; white-space: pre-wrap; z-index: 99; }
 
 .summary dl { display: grid; grid-template-columns: max-content 1fr; gap: 4px 16px; }
 .summary dt { color: var(--muted); }

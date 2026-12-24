@@ -34,6 +34,8 @@ const Drawing: React.FC<FamilyDesignProps & {scene: Scene}> = ({scene, words = [
     t = {...t, size: 34, box: Math.round(34 * 1.3), lines: balancedLines(text, 34, 800, zone.width, font)};
     if (t.lines.length > limit || t.lines.some(l => wid(l, 34, 800) > zone.width)) fitWarning(text, zone.width, 34, limit);
   }
+  // The dots under a letter and the hamza over it stand outside its line: the mask and the box around the lines leave them this much.
+  const room = Math.round(t.size * 0.34);
   const lines = assignLines(longest.map(text => ({text})), t.lines);
   const forms = tokens.map((token, i) => kinds[i].includes('stretch') ? stretchWidths(token.text, s => wid(s, t.size, 800)) : [wid(token.text, t.size, 800, kinds[i].includes('latin') ? SERIF : font)]);
   const placed = placeTokens(lines.map(row => row.map(i => forms[i].length > 1 ? probe !== null ? forms[i].at(-1)! : stretchRoom(forms[i], stretchAmount(f, tokens[i].enterFrame, tokens[i].endFrame, fps)) : forms[i][0])), {gap: wid(' ', t.size, 800), lineBox: t.box, width: zone.width, dir: copy.dir, align: 'start', flows: lines.map(row => row.map(i => tokenFlow(tokens[i].text)))});
@@ -45,16 +47,16 @@ const Drawing: React.FC<FamilyDesignProps & {scene: Scene}> = ({scene, words = [
       <style>{'[data-p1-folio="true"] > div:last-child{font-family:var(--p1-numeral-face)!important;font-weight:var(--p1-numeral-weight)!important;font-variant-numeric:tabular-nums}'}</style>
       <Furniture th={NAVY} section="" page={page} bottom={scene.layout !== 'split'}/>
     </div>
-    <div data-p1-box="spoken-zone" data-top={zone.y} data-bottom={zone.y + zone.height} style={{position: 'absolute', left: zone.x, top: zone.y, width: zone.width, height: zone.height, overflow: 'hidden'}}>
+    <div data-p1-box="spoken-zone" data-top={zone.y} data-bottom={zone.y + zone.height} style={{position: 'absolute', left: zone.x, top: zone.y, width: zone.width, height: zone.height, clipPath: `inset(-${room}px)`}}>
       {d.title ? <Kicker th={NAVY} text={d.title} top={0} right={0} at={0}/> : null}
-      <div data-p1-size={t.size} data-p1-fit={t.fits && placed.fits} data-p1-line-box={t.box} data-p1-rows={lines.length} style={{position: 'absolute', left: 0, top: top - zone.y, width: zone.width, height: scene.layout === 'takeover' ? Math.min(available, 3 * t.box) : available, overflow: 'hidden', opacity: fade}}>
+      <div data-p1-size={t.size} data-p1-fit={t.fits && placed.fits} data-p1-line-box={t.box} data-p1-rows={lines.length} style={{position: 'absolute', left: 0, top: top - zone.y, width: zone.width, height: scene.layout === 'takeover' ? Math.min(available, 3 * t.box) : available, clipPath: `inset(-${room}px)`, opacity: fade}}>
         {tokens.map((token, i) => {
           const rect = rects.get(i)!, entry = tokenEnter(d.enter, kinds[i]).enter, local = f - token.enterFrame;
           const pose = enterPose(entry, local, 1);
           const k = probe !== null ? 1 : entry === 'pop' ? local < 0 ? 0 : EASE.land((local + 1) / ENTER_FRAMES.pop) : 1 - pose.rise / 0.42;
           const word = kinds[i].includes('stretch') ? probe !== null ? longest[i] : stretchWord(token.text, stretchCount(f, token.enterFrame, token.endFrame, fps)) : token.text;
-          return <div key={`${token.sourceIndex}:${token.part}`} data-p1-token={token.sourceIndex} data-enter-frame={token.enterFrame} data-x={rect.left} data-y={rect.top} data-width={rect.width} data-height={rect.height} style={{position: 'absolute', left: rect.left, top: rect.top, width: rect.width, height: rect.height, overflow: 'hidden', opacity: probe !== null ? 1 : pose.opacity}}>
-            <Mask h={rect.height} pad={Math.round(t.size * 0.34)} k={k} rise={rect.height * 0.42}><div style={{fontFamily: kinds[i].includes('latin') ? SERIF : font, fontWeight: 800, fontSize: t.size, lineHeight: `${rect.height}px`, direction: copy.dir, textAlign: 'center', color: kinds[i].some(kind => ['accent', 'stretch', 'pop'].includes(kind)) ? NAVY.gold : NAVY.ink, whiteSpace: 'nowrap'}}><bdi dir="auto">{word}</bdi></div></Mask>
+          return <div key={`${token.sourceIndex}:${token.part}`} data-p1-token={token.sourceIndex} data-enter-frame={token.enterFrame} data-x={rect.left} data-y={rect.top} data-width={rect.width} data-height={rect.height} style={{position: 'absolute', left: rect.left, top: rect.top, width: rect.width, height: rect.height, opacity: probe !== null ? 1 : pose.opacity}}>
+            <Mask h={rect.height} pad={room} k={k} rise={rect.height * 0.42}><div style={{fontFamily: kinds[i].includes('latin') ? SERIF : font, fontWeight: 800, fontSize: t.size, lineHeight: `${rect.height}px`, direction: copy.dir, textAlign: 'center', color: kinds[i].some(kind => ['accent', 'stretch', 'pop'].includes(kind)) ? NAVY.gold : NAVY.ink, whiteSpace: 'nowrap'}}><bdi dir="auto">{word}</bdi></div></Mask>
             {kinds[i].includes('underline') ? <div data-underline-at={token.enterFrame + UNDERLINE_DELAY} style={{position: 'absolute', bottom: 0, [copy.side]: 0, height: 4, width: rect.width * (probe !== null ? 1 : drawProgress(f, token.enterFrame + UNDERLINE_DELAY, UNDERLINE_DUR)), background: NAVY.gold}}/> : null}
           </div>;
         })}

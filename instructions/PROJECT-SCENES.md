@@ -70,6 +70,34 @@ The entry exports one default React component. It receives `values`, `style`, `l
 
 Import `react` and `remotion` normally. Shared authoring modules are available through `@reel-studio/`, for example `@reel-studio/core/motion` and `@reel-studio/core/safe`. Use literal imports, including literal `import("./helper")`, so the bundle can verify and fingerprint every dependency. Variable module names, Node-only modules and imports outside the project, shared engine source or installed engine dependencies are rejected. Project scenes are locally authored code; inspect third-party code before using it.
 
+Animate with `@reel-studio/core/motion` by default. Use a GSAP timeline when you adapt a scene that was written for GSAP, or when many overlapping steps read better as one timeline. The video frame moves that timeline, so a frame looks the same in the editor, the preview and the render:
+
+```tsx
+import {useGsapTimeline} from '@reel-studio/core/gsap-timeline';
+
+export default function Rise({values}) {
+  const scope = useGsapTimeline(({timeline, selector}) => {
+    timeline
+      .from(selector('[data-line]'), {yPercent: 110, duration: 0.6, stagger: 0.08, ease: 'power3.out'})
+      .to(selector('[data-bar]'), {scaleX: 1, duration: 0.5}, 0.4);
+  }, {dependencies: [values]});
+  return (
+    <div ref={scope}>
+      {values.lines.map((line, i) => <p data-line key={i}>{line}</p>)}
+      <div data-bar style={{height: 12, background: '#FFD23F', transform: 'scaleX(0)'}} />
+    </div>
+  );
+}
+```
+
+- The module gives a scene one timeline and a `selector`, with GSAP's built-in eases and staggers. Plugins such as `CustomEase` and `SplitText`, `gsap.utils` and nested `gsap.timeline()` are not available: rebuild their effect with timeline steps, and split a line into words or letters in React.
+- Times are seconds from the start of the scene. When a step must land with something computed from the frame, start it on a whole frame: `toFrame(seconds, fps) / fps`.
+- List in `dependencies` every value the timeline or its elements use (`values`, `style`, `layout`, `durationInFrames`). An edit to a listed value rebuilds the timeline; without it, new elements stay still. They are compared by value, so list plain data: text, numbers, lists and objects.
+- Put an element's starting state in its inline style and keep that value constant. React must not change a style that GSAP animates: after an edit the editor would keep the old value with no error. When a start or an end depends on a value, write both in the timeline with `fromTo`.
+- Compute typed letters, counters and any changing text from `useCurrentFrame()`. The timeline refuses callbacks, GSAP's own `random(...)` and playback calls. It cannot see `Math.random()` or the clock in your code, so never use them.
+- Import GSAP only through this module. On its own GSAP runs on the clock and each render differs, so the build refuses `gsap` and `@remotion/gsap` in a project scene.
+- A scene adapted from someone else's code keeps a header with its source, author, copyright, licence and what changed. `NOTICE.md` summarises GSAP's own terms and links to them.
+
 In a style with a design system (see the style guide's `## Design system`; today `magazine-interview`), every project scene the edit uses must import that system, directly or through a helper, or the build refuses it. Wrap the drawing in `SystemScope` and use the system's tokens, zones and parts, so the scene reads as the same magazine:
 
 ```tsx

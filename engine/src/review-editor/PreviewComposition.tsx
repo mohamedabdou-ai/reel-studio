@@ -1,6 +1,7 @@
 import React from "react";
 import { Audio, Sequence } from "remotion";
 import { PreparedEdit, type PreparedEditProps } from "../prepared-edit/PreparedEdit";
+import { BarePage } from "./shell/BarePage";
 import type { PreviewSound } from "./shell/preview-sounds.ts";
 
 export type PreviewCompositionProps = PreparedEditProps & { sounds: readonly PreviewSound[] };
@@ -17,12 +18,12 @@ class SilentBoundary extends React.Component<{ children?: React.ReactNode }, { f
 }
 
 /**
- * What the live editor's Player plays: the unchanged PreparedEdit plus one audio sequence per preview sound. The export never imports this
+ * What the live editor's Player plays: the unchanged PreparedEdit on a bare page, plus one audio sequence per preview sound. The export never imports this
  * file; it renders PreparedEdit alone and mixes the same effects into `sounds.wav` (render.mjs --sfx).
  */
 export const PreviewComposition: React.FC<PreviewCompositionProps> = ({ sounds, ...rest }) => (
   <>
-    <PreparedEdit {...rest} />
+    <BarePage><PreparedEdit {...rest} /></BarePage>
     {sounds.map((sound) => (
       <Sequence key={sound.key} from={sound.from} durationInFrames={sound.durationInFrames} layout="none">
         <SilentBoundary>

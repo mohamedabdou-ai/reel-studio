@@ -2,7 +2,7 @@ import {StatementBand} from '../../../style-kit/statement-band';
 import React from 'react';
 import {AbsoluteFill, Easing, useCurrentFrame} from 'remotion';
 import type {FamilyDesignProps} from '../../family-designs';
-import {W, X1, CW, MIS, SH, CARD, INK, LIME, ramp, rng, slam, widthOf, hotSet, Slam, Kicker, PaperFx, useDesign, statementSafety, X0} from './kit';
+import {W, X1, CW, MIS, SH, CARD, INK, LIME, ramp, rng, slam, widthOf, hotSet, HotLine, Slam, Kicker, PaperFx, useDesign, statementSafety, X0} from './kit';
 
 const PasteStrip: React.FC<{line: string; at: number; size: number; box: number; rot: number; shift: number; seed: number; hot: Set<string>; dy?: number}> = ({line, at, size, box, rot, shift, seed, hot, dy = 0}) => {
   const {copy, HEAD, weight} = useDesign();
@@ -16,17 +16,14 @@ const PasteStrip: React.FC<{line: string; at: number; size: number; box: number;
   const right: string[] = [];
   for (let y = 0; y <= h; y += 14) right.push(`${(w - r() * 11).toFixed(1)}px ${Math.min(y, h)}px`);
   const poly = `polygon(${[...pts, ...right.reverse()].join(',')})`;
-  const segs: {t: string; hot: boolean}[] = [];
-  for (const wd of line.split(' ')) { const hh = hot.has(wd); const last = segs[segs.length - 1]; if (last && last.hot === hh) last.t += ' ' + wd; else segs.push({t: wd, hot: hh}); }
   return <div style={{opacity: s.on ? 1 : 0, marginTop: dy, [copy.ar ? 'marginRight' : 'marginLeft']: shift, transform: `translate(${s.dx}px, ${s.dy}px) rotate(${rot + (1 - s.k) * -4}deg) scale(${s.scale})`, transformOrigin: copy.ar ? '100% 50%' : '0% 50%', position: 'relative'}}>
     <div style={{position:'absolute',left:SH-2,top:SH-2,width:w,height:h,clipPath:poly,background:INK}}/>
     <div style={{position: 'relative', width: w, height: h, clipPath: poly, background: CARD}}>
       <PaperFx/>
       <div style={{position: 'absolute', [copy.side]: padX, top: padY, height: box, lineHeight: `${box}px`, fontFamily: HEAD, fontWeight:weight, fontSize: size, color: INK, direction: copy.dir, whiteSpace: 'pre'}}>
-        {segs.map((sg, k) => <React.Fragment key={k}>{k > 0 ? ' ' : ''}
-          {sg.hot ? <span style={{position: 'relative', display: 'inline-block', padding: '0 0.03em', margin: '0 -0.03em'}}>
-            <span style={{position: 'absolute', [copy.opposite]: 0, [copy.side]: 0, top: size * 0.06, bottom: 0, background: LIME, transform: `translate(${-MIS}px, ${MIS}px)`, clipPath: copy.ar ? `inset(0 0 0 ${(1 - wipe) * 100}%)` : `inset(0 ${(1 - wipe) * 100}% 0 0)`}}/>
-            <span style={{position: 'relative'}}>{sg.t}</span></span> : <span>{sg.t}</span>}</React.Fragment>)}
+        <HotLine line={line} hot={hot} plain={(text) => <span>{text}</span>} box={(text) => <span style={{position: 'relative', display: 'inline-block', padding: '0 0.03em', margin: '0 -0.03em'}}>
+          <span style={{position: 'absolute', [copy.opposite]: 0, [copy.side]: 0, top: size * 0.06, bottom: 0, background: LIME, transform: `translate(${-MIS}px, ${MIS}px)`, clipPath: copy.ar ? `inset(0 0 0 ${(1 - wipe) * 100}%)` : `inset(0 ${(1 - wipe) * 100}% 0 0)`}}/>
+          <span style={{position: 'relative'}}>{text}</span></span>}/>
       </div>
     </div>
   </div>;

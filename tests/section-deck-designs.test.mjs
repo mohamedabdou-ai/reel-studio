@@ -135,8 +135,9 @@ for (const sample of scenes) test(sample.family + ': English scene uses ltr copy
   const html = api.render(scene, 1);
   assert.doesNotMatch(html, /[\u0600-\u06FF]/);
   assert.doesNotMatch(html, /direction:rtl/);
-  const titleTop = {intro:380,proof:320,process:300,checklist:370,comparison:300,statement:350,count:350,comment:330};
+  const titleTop = {intro:380,proof:320,process:300,checklist:370,comparison:300,count:350,comment:330};
   if(sample.family==='follow')assert.match(html,/font-size:52px;line-height:1.35;color:[^;]+;direction:ltr/);
+  else if(sample.family==='statement')assert.match(html,/top:1064px;left:65px;/); // no head is known here, so it stands under the face
   else assert.ok(html.includes('top:'+titleTop[sample.family]+'px;left:65px;'),sample.family);
   if(sample.family==='process')assert.match(html,/top:640px;left:65px;width:92px/);
   if(sample.family==='checklist')assert.match(html,/top:372px;right:65px;width:200px/);

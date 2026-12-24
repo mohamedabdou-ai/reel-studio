@@ -22,6 +22,26 @@ test('a new run clears the previous reason', async () => {
   assert.deepEqual([done.status, done.reason, done.hint, done.error], ['done', null, null, null]);
 });
 
+test('a missing Python launcher or pip keeps a specific hint after the child output is discarded', async () => {
+  for (const outputTail of ['Python was not found; run without arguments to install from the Microsoft Store',
+    'spawn python ENOENT', 'python.exe: No module named pip']) {
+    const state = await runOnce([step('transcription', async () => {
+      throw Object.assign(new Error('installer exited with code 1'), {outputTail});
+    })]);
+    const {line, json} = describeSetup(state, {alive: false});
+    assert.equal(json.reason, 'missing-runtime', outputTail);
+    assert.match(line, /Python/);
+    assert.doesNotMatch(line, /Visual C\+\+|vc_redist/);
+  }
+});
+
+test('a saved browser stop from an old release asks for setup again without moving the studio', () => {
+  const hint = 'فيه package.json في D:\\ فوق فولدر الاستوديو، انقل فولدر الاستوديو.';
+  const {line} = describeSetup({status: 'failed', step: 'browser', steps: {}, reason: 'path', hint, error: hint}, {alive: false});
+  assert.match(line, /setup/);
+  assert.doesNotMatch(line, /انقل|package\.json/);
+});
+
 test('the status line names the step and gives the hint for the reason', () => {
   const failed = {status: 'failed', step: 'packages', steps: {}, error: 'npm-cli.js exited with code 1', reason: 'file-locked', hint: null};
   const {line, json} = describeSetup(failed, {alive: false});

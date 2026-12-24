@@ -9,7 +9,7 @@ import {magazineCopy} from './copy';
 const Drawing: React.FC<{d: {kicker: string; title: string; variant: 'missing' | 'blueprint'; items: {label: string; detail: string; atFrame: number}[]}; n?: string}> = ({d}) => {
   const f = useCurrentFrame();
   const {copy,font:AR}=useMagazine();
-  const {fit,planHeadline}=useType();
+  const {fit,wid,planHeadline}=useType();
   const th = CREAM;
   const missing = d.variant === 'missing';
   const total = d.items.length;
@@ -26,8 +26,9 @@ const Drawing: React.FC<{d: {kicker: string; title: string; variant: 'missing' |
       const top = first + i * gap, at = it.atFrame;
       const k = ramp(f, at, 22);
       const ring = ramp(f, at + 2, 14), mark = ramp(f, at + 12, 14);
-      const tt = fit(it.label, {width: 560, size: total >= 4 ? 50 : 58, min: 38, lines: 1, weight: 700, lh: 1.42});
       const inset=railInset(top,rowH+30,copy.side),oppositeInset=railInset(top,rowH+30,copy.opposite);
+      const tagW = missing ? 44 + wid(magazineCopy('missing',copy), 28, 700) : wid('00', 30, 400, MONO);
+      const tt = fit(it.label, {width: Math.min(560, CW - R - 34 - inset - oppositeInset - tagW - 24), size: total >= 4 ? 50 : 58, min: 38, lines: 1, weight: 700, lh: 1.42});
       return <React.Fragment key={i}>
         <div style={{position: 'absolute', top: top + (rowH - R) / 2 - 6, [copy.side]: W - X1 + inset}}>
           <MarkRing size={R} ring={ring} mark={mark} kind={missing ? 'cross' : 'check'} ringColor={missing ? th.faint.replace('0.10', '0.5') : th.gold} markColor={missing ? th.ink : th.gold} fillColor={th.gold} fill={ramp(f, at + 24, 12)}/>

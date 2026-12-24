@@ -66,6 +66,10 @@ function templateData(family: KitTemplateFamily, f: Scale, d: Scale): Record<str
   }
 }
 
+/** The fewest frames a kit template can be drawn in: two seconds, or the whole motion of the writing move with its sample words. */
+export const kitLeastFrames = (family: KitTemplateFamily, fps: number): number =>
+  Math.ceil((family === "arabic-type" ? arabicTypeMinimumSeconds(arabicTypeTemplateData) : 2) * fps);
+
 /**
  * Ready data, length and layout of one kit template. Frame keys scale by fps/30, then by room/wanted when the gap is
  * shorter than the template, so a template fits any gap of at least two seconds instead of being refused.
@@ -73,7 +77,7 @@ function templateData(family: KitTemplateFamily, f: Scale, d: Scale): Record<str
 export function kitTemplate(family: KitTemplateFamily, fps: number, room?: number): { data: Record<string, unknown>; frames: number; layout: KitLayout } {
   const wanted = Math.max(1, Math.round((BASE_FRAMES[family] * fps) / 30));
   const frames = room === undefined ? wanted : Math.min(wanted, Math.floor(room));
-  const least = Math.ceil((family === "arabic-type" ? arabicTypeMinimumSeconds(arabicTypeTemplateData) : 2) * fps);
+  const least = kitLeastFrames(family, fps);
   if (frames < least) throw new RangeError(`A ${family} template needs at least ${least} frames at ${fps} fps; got ${frames}.`);
   const k = (fps / 30) * (frames / wanted);
   const f: Scale = (n) => Math.max(0, Math.round(n * k));

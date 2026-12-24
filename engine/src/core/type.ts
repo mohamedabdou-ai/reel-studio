@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { fillTextBox, fitText, fitTextOnNLines, measureText, type Dimensions, type TextTransform } from "@remotion/layout-utils";
+import { fillTextBox, fitText, measureText, type Dimensions, type TextTransform } from "@remotion/layout-utils";
 import { px } from "./motion";
 import { ADS_PROFILE, DEFAULT_PROFILE, FRAME, zone, type ProfileId } from "./safe";
 
@@ -408,6 +408,26 @@ export const fitToBox = (
 
 
 
+/** The largest size that should fit, worked out on paper from the words as they measure at `max`. A look at the page costs most of a millisecond and a new font size the most, so the page is only asked about the sizes around this one. */
+const guessSize = (text: string, style: TypeStyle, opts: { maxBoxWidth: number; maxLines: number }, min: number, max: number): number => {
+  const args = measureArgs(text, style, max), words = text.split(" "), wide = (word: string) => raw(word, args).width;
+  const alone = words.map(wide), after = words.map((word) => wide(` ${word}`)), maxLines = Math.max(1, Math.round(opts.maxLines));
+  const fits = (size: number): boolean => {
+    const k = size / max;
+    let line = 1, used = 0;
+    for (let i = 0; i < words.length; i += 1) {
+      if (used > 0 && used + after[i] * k <= opts.maxBoxWidth) { used += after[i] * k; continue; }
+      if (used > 0) line += 1;
+      used = alone[i] * k;
+      if (used > opts.maxBoxWidth || line > maxLines) return false;
+    }
+    return true;
+  };
+  let lo = min, hi = max;
+  while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (fits(mid)) lo = mid; else hi = mid - 1; }
+  return lo;
+};
+
 export const fitOnLines = (
   text: string,
   style: TypeStyle,
@@ -416,20 +436,11 @@ export const fitOnLines = (
   const max = clampInt(opts.max ?? style.fontSize, 1, HARD_MAX);
   const min = clampInt(opts.min ?? 1, 1, max);
   const flat = collapse(text);
-  const seed = measureArgs(flat, style);
-  const estimate = fitTextOnNLines({
-    text: flat,
-    maxLines: Math.max(1, Math.round(opts.maxLines)),
-    maxBoxWidth: opts.maxBoxWidth,
-    fontFamily: seed.fontFamily,
-    fontWeight: seed.fontWeight,
-    letterSpacing: seed.letterSpacing,
-    textTransform: seed.textTransform,
-    additionalStyles: { fontVariantNumeric: seed.fontVariantNumeric, wordSpacing: "normal", fontStretch: "normal" },
-    maxFontSize: max,
-  });
-  let size = clampInt(Math.floor(estimate.fontSize), min, max);
+  let size = max;
   let out = fitToBox(flat, style, { ...opts, fontSize: size });
+  if (out.fits) return out;
+  size = guessSize(flat, style, opts, min, max);
+  out = fitToBox(flat, style, { ...opts, fontSize: size });
   while (!out.fits && size > min) {
     size -= 1;
     out = fitToBox(flat, style, { ...opts, fontSize: size });

@@ -3,7 +3,7 @@ import React from 'react';
 import { Easing, useCurrentFrame} from 'remotion';
 import {DesignCanvas} from './kit';
 import type {FamilyDesignProps} from '../../family-designs';
-import {X0, MIS, SH, PAPER, CARD, INK, LIME, SANS, clamp01, ramp, slam, Slam, Ground, useDesign, SafeWord} from './kit';
+import {X0, MIS, SH, PAPER, CARD, INK, LIME, SANS, clamp01, ramp, slam, Slam, Ground, useDesign, SafeWord, widthOf} from './kit';
 
 
 export const Follow: React.FC<FamilyDesignProps> = ({scene}) => {
@@ -17,6 +17,9 @@ export const Follow: React.FC<FamilyDesignProps> = ({scene}) => {
   const s = slam(f, 6, 1.14);
   const draw = ramp(f, 6, 12, Easing.out(Easing.quad));
   const letter = d.handle.replace('@', '').slice(0, 1).toUpperCase();
+  // Beside Arabic copy a handle too long for the big type gets smaller before it is squeezed. English cards keep the squeezed line they always had, down to six tenths of its width.
+  const handleW = CWd - 410, handleWeight = headlineWeight(HEAD,'Lalezar',400), room = handleW / Math.max(1, widthOf(d.handle, 128, HEAD, handleWeight));
+  const handleSize = !copy.ar && room >= 0.6 ? 128 : Math.min(128, Math.max(52, Math.floor(128 * room)));
   // The card: perforation line with a half-circle notch bitten out of both sides.
   const path = `M 0 0 H ${CWd} V ${PY - R} A ${R} ${R} 0 0 0 ${CWd} ${PY + R} V ${CH} H 0 V ${PY + R} A ${R} ${R} 0 0 0 0 ${PY - R} Z`;
   // The button flips like a printed tab turned over: ink face, then lime face.
@@ -41,9 +44,9 @@ export const Follow: React.FC<FamilyDesignProps> = ({scene}) => {
           <div style={{position: 'absolute', inset: 0, borderRadius: 115, background: INK, color: PAPER, fontFamily: HEAD, fontWeight:headlineWeight(HEAD,'Lalezar',400), fontSize: 168, lineHeight: '230px', textAlign: 'center', direction: 'ltr'}}>{letter}</div></div>
       </Slam>
       <Slam at={22} from={1.3} origin="100% 50%" style={{position: 'absolute', [copy.side]: 70 + 230 + 40, top: 76, direction: 'ltr'}}>
-        <div style={{position: 'relative', fontFamily: HEAD, fontWeight:headlineWeight(HEAD,'Lalezar',400), fontSize: 128, lineHeight: '150px', color: INK, whiteSpace: 'nowrap'}}>
+        <div style={{position: 'relative', fontFamily: HEAD, fontWeight:handleWeight, fontSize: handleSize, lineHeight: '150px', color: INK, whiteSpace: 'nowrap'}}>
           <div style={{position: 'absolute', [copy.opposite]: -2, [copy.side]: -2, top: 26, bottom: 10, background: LIME, transform: `translate(${-MIS}px, ${MIS}px)`}}/>
-          <span style={{position: 'relative'}}><SafeWord text={d.handle} width={CWd-410} size={128} family={HEAD} weight={headlineWeight(HEAD,'Lalezar',400)}/></span></div>
+          <span style={{position: 'relative'}}><SafeWord text={d.handle} width={handleW} size={handleSize} family={HEAD} weight={handleWeight} ltr/></span></div>
       </Slam>
       <Slam at={34} from={1.18} origin="100% 50%" style={{position: 'absolute', [copy.side]: 70, top: 312, width: CWd - 140, direction: copy.dir, textAlign: copy.align, fontFamily: SANS, fontWeight: 800, fontSize: 60, lineHeight: '84px', color: INK}}><SafeWord text={d.message} width={CWd-140} size={60} weight={800}/></Slam>
       <div style={{position: 'absolute', [copy.side]: 70, top: 408, width: 330 * ramp(f, 40, 10, Easing.out(Easing.quad)), height: 10, background: INK}}/>

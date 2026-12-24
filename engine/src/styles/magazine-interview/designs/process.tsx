@@ -21,12 +21,11 @@ const Drawing: React.FC<{d: {title: string; steps: {title: string; detail: strin
     {d.steps.map((s, i) => {
       const top = rowTop + i * rowH, at = ats[i];
       const k = ramp(f, at, 22);
-      const tt = fit(s.title, {width: 560, size: 62, min: 44, lines: 1, weight: 700});
+      const titleRight = X1 - numW - 40, inset = railInset(top - 6, NS + 30, copy.side);
+      const tt = fit(s.title, {width: Math.min(560, titleRight - inset - (X0 + 92)), size: 62, min: 44, lines: 1, weight: 700});
       const tw = wid(s.title, tt.size, 700);
-      const titleRight = X1 - numW - 40;
       const dotsRight = titleRight - tw - 30;
       const dotsW = dotsRight - (X0 + 92);
-      const inset=railInset(top-6,NS+30,copy.side);
       return <React.Fragment key={i}>
         <div style={{position: 'absolute', top: top - 6, [copy.side]: W - X1+railInset(top-6,NS+30,copy.side), width: numW, fontFamily: AR, fontWeight: THIN, fontSize: NS, lineHeight: `${NS}px`, color: NAVY.gold, direction: 'ltr', textAlign: copy.align,
           opacity: clamp01(k * 1.7), transform: `translateY(${(1 - k) * 30}px)`}}><DesignText>{`0${i + 1}`}</DesignText></div>

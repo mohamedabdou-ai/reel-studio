@@ -41,6 +41,14 @@ node scripts/publication-check.mjs
 node scripts/publication-check.mjs --history
 ```
 
+After a change to a scene design, a font or a card of the editor's scene library, run the library's browser check too. It needs any prepared project with a recording of twenty-four seconds or more, and never saves it:
+
+```powershell
+node scripts/library-check.mjs --project Projects/<slug>/edit.json --styles <style>
+```
+
+It draws every card with short and long sentences, clicks each one, compares it with the preview, and writes pictures and `report.json` to `state/library-check/`. Leave `--styles` out before a release: every style is checked, and the speed of the tab is measured with nothing else at work. Add `--limits` when a design holds more or less text than before; it measures the longest text of each card again, on a recording of twenty-four seconds or more, and updates `engine/src/review-editor/library/limits.json`.
+
 Enable the local pre-push checks before publishing: `git config --local core.hooksPath .githooks`. The publication check reports file, line and rule names without printing rejected content. It checks the reachable history as well as the selected files.
 
 For documentation changes, check that links, file paths and commands exist.

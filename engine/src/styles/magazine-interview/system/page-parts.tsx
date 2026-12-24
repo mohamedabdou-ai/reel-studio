@@ -46,7 +46,9 @@ export const DiamondLine: React.FC<{text: string; top: number; at: number; th: T
   const f = useCurrentFrame();
   const {copy, font} = useMagazine();
   const {fit} = useType();
-  const rail = railInset(top, Math.round(size * 1.3), copy.side);
+  const inset = railInset(top, Math.round(size * 1.3), copy.side), roomy = fit(text, {width: space - inset - 40, size, min: 34, lines: 1, weight}).fits;
+  // A line that already stands away from the edge is clear of the buttons there. It gives up only as much of the inset as it needs to be drawn whole.
+  const rail = roomy ? inset : Math.max(0, inset - Math.max(0, right - (W - X1)));
   const width = space - rail - 40;
   const t = fit(text, {width, size, min: 34, lines: 1, weight});
   const k = ramp(f, at, 20);

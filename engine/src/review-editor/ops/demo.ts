@@ -16,6 +16,7 @@ import {LAYERED_FAMILIES} from '../../styles/layered-speaker/scenes/math.ts';
 import {LAYERED_COPY_KEYS, layeredTemplateData} from '../../styles/layered-speaker/scenes/templates.ts';
 import {CATALOG,catalogDemo} from '../../motion-concepts/catalog.ts';
 import {kitTemplateData} from './templates.ts';
+import {placeholderFields} from '../library/placeholders.ts';
 
 
 export const TEMPLATE_DATA: Record<string, unknown> = {
@@ -40,7 +41,20 @@ export const TEMPLATE_DATA: Record<string, unknown> = {
 
 
 
-const REAL_VALUES: ReadonlySet<string> = new Set(["follow.handle", "glide-follow.pill.label", "one-shot.closing.platforms.0", "one-shot.closing.platforms.1", "one-shot.closing.platforms.2", "cartoon-ending.follow.handle"]);
+const REAL_VALUES: ReadonlySet<string> = new Set(["follow.handle", "glide-follow.pill.label", "one-shot.closing.platforms.0", "one-shot.closing.platforms.1", "one-shot.closing.platforms.2", "cartoon-ending.follow.handle", "chapter-quote.chapter", "kinetic-text.lang", "kinetic-text.enter"]);
+
+/** Whether the table is still the example of the template: the same rows, whatever their cue frames, their order or a space after a label, or the same numbers under new names. A shorter table is one the creator worked on: «السهولة: 8 من 10» and «السعر: 6 من 10» are what people write. */
+const sampleRows = (family: string, data: unknown): boolean => {
+  const rows = (value: unknown) => ((value as { rows?: { label?: unknown; value?: unknown; outOf?: unknown }[] } | null)?.rows ?? []).map((row) => ({ name: String(row.label).trim(), number: `${row.value}/${row.outOf}` }));
+  const mine = rows(data), sample = rows(TEMPLATE_DATA[family]);
+  return mine.length === sample.length && (mine.every((row) => sample.some((item) => item.name === row.name && item.number === row.number)) || mine.every((row, i) => row.number === sample[i].number));
+};
+/** Everyday words a creator writes too («قبل», «السعر», «الفرق»): when only these match and the numbers are not the template's, the scene is the creator's own. */
+const BY_CHANCE: Readonly<Record<string, (left: ReadonlySet<string>, data: unknown) => boolean>> = {
+  "claim-proof": (left, data) => !left.has("note") && !["claim.0", "claim.1", "claim.2"].every((path) => left.has(path)) && !sampleRows("claim-proof", data),
+  verdict: (left, data) => !left.has("question") && !left.has("verdict") && !sampleRows("verdict", data),
+  "layered-speaker": (left) => left.size === 1 && left.has("words.0.text"),
+};
 
 
 const GLIDE_CHOICES: ReadonlySet<string> = new Set(["kind", "role", "from", "dir", "sha256"]);
@@ -50,7 +64,7 @@ const GLIDE_CHOICES: ReadonlySet<string> = new Set(["kind", "role", "from", "dir
 const KIT_CHOICES: ReadonlySet<string> = new Set(["arabic-type.move", "arabic-type.font", "arabic-type.accent", "arabic-type.backdrop", "figures.variant", "chat-thread.variant", "checklist.variant", "count.suffix", "data-story.display", "data-story.suffix"]);
 
 
-export function sceneDemoFields(scene: { family: string; data: unknown }): string[] {
+function templateFields(scene: { family: string; data: unknown }): string[] {
   const concept = scene.family === 'motion-concept' ? CATALOG.find(entry => entry.id === (scene.data as {concept?: unknown} | null)?.concept)?.id : undefined;
   const demo = concept ? {concept, config: catalogDemo(concept)} : TEMPLATE_DATA[scene.family];
   if (!demo) return [];
@@ -96,8 +110,19 @@ export function sceneDemoFields(scene: { family: string; data: unknown }): strin
     }
   };
   walk(demo, scene.data, []);
-  return out;
+  return BY_CHANCE[scene.family]?.(new Set(out), scene.data) ? [] : out;
 }
+
+/** Every field of a scene that still shows a template word or a line the library left for the creator to write. */
+export function sceneDemoFields(scene: { family: string; data: unknown }): string[] {
+  return [...new Set([...templateFields(scene), ...placeholderFields(scene.data)])];
+}
+
+/** Families whose template copy never leaves the studio in a final video. The older gallery scenes carry real sentences as samples, so only the library's own lines count there. */
+const GUARDED: ReadonlySet<string> = new Set([...Object.keys(kitTemplateData), ...CARTOON_FAMILIES, ...DOCUMENTARY_FAMILIES, ...RECEIPTS_FAMILIES, ...MAGAZINE_FAMILIES, ...LAYERED_FAMILIES]);
+
+/** What stops a final export, asked by the editor (validate.ts) and by the command line (scripts/lib/editor-director.mjs). */
+export const deliverySampleFields = (scene: { family: string; data: unknown }): string[] => (GUARDED.has(scene.family) ? sceneDemoFields(scene) : placeholderFields(scene.data));
 
 export type DemoScene = { index: number; id: string; family: string; fields: string[] };
 

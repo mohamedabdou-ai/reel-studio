@@ -1,11 +1,13 @@
 import {FittedContent} from '../../../style-kit/content-fit';
 import {AbsoluteFill} from 'remotion';
 import {displayWeight,displayLineHeight} from '../../../style-kit/design-safety';
+import {useDesignText} from '../../../style-kit/digits';
 // kinetic-paper V4 pilot: a letterpress poster printed on warm paper in two inks (black over lime), slightly out of register.
 // Law of the style: everything is pressed onto paper and slammed into place, then holds still. Flat, loud, no gradients, no soft shadows.
 import React from 'react';
 import {Easing, spring, useCurrentFrame} from 'remotion';
 import {fitOnLines, fitToBox, measure} from '../../../core/type';
+import {namesIn} from '../../../arabic/word-order';
 import {useTypographyFont} from '../../../creative-kit/chapter-theme';
 import type {SceneCopy} from '../../scene-copy';
 import {ownSceneCopy as sceneCopy} from '../../../style-kit/design-safety';
@@ -117,6 +119,25 @@ export const fit = (text: string, o: {width: number; size: number; min: number; 
 };
 export const canFit = (text: string, o: Parameters<typeof fit>[1]) => fitOnLines(text, {fontFamily:o.family ?? HEAD,fontSize:o.size,fontWeight:o.weight ?? 400}, {maxBoxWidth:o.width,maxLines:o.lines,min:o.min,max:o.size,lineHeight:o.lh ?? 1.12}).fits;
 export const widthOf = (text: string, size: number, family = SANS, weight = 900) => measure(text, {fontFamily: family, fontSize: size, fontWeight: weight}).width;
+/** The width of a number drawn with `tabular-nums`: some fonts widen their narrow digits for it. */
+export const tabularWidth = (text: string, size: number, family: string, weight: number) => measure(text, {fontFamily: family, fontSize: size, fontWeight: weight, fontVariantNumeric: 'tabular-nums'}).width;
+
+/** Where a font's digits stand on a line as tall as the type, in shares of the type size: the room over them, their height, their middle, and how far that middle is above the baseline. */
+export type DigitBand = {top: number; height: number; middle: number; rise: number};
+/** The plates of this style were drawn around the digits of Lalezar. */
+const LALEZAR_DIGITS: DigitBand = {top: 0.12, height: 0.57, middle: 0.405, rise: 0.285};
+let pen: CanvasRenderingContext2D | null = null;
+/** Lalezar keeps the design's own numbers; the digits of any other font are read from the font. */
+const digitBand = (family: string, weight: number, digits: string): DigitBand => {
+  if (family === HEAD) return LALEZAR_DIGITS;
+  try {
+    pen ??= document.createElement('canvas').getContext('2d')!;
+    pen.font = `${weight} 100px "${family}"`;
+    const m = pen.measureText(digits), up = m.actualBoundingBoxAscent / 100, down = m.actualBoundingBoxDescent / 100;
+    const top = (1 + (m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 100) / 2 - up;
+    return {top, height: up + down, middle: top + (up + down) / 2, rise: (up - down) / 2};
+  } catch { return LALEZAR_DIGITS; }
+};
 
 /** The key word of each headline sits on the lime block. */
 const HOT: Record<string, string> = {
@@ -129,6 +150,23 @@ const HOT: Record<string, string> = {
 };
 export const hotSet = (text: string) => new Set((HOT[text] ?? text.trim().split(/\s+/).slice(-1)[0]).split(' '));
 
+/**
+ * A line with each key word in a box of its own, for the lime to wipe through. In a line read from the right a box takes the next place to the left, whatever letters are in it, so an English
+ * name that a box splits stands in a left-to-right piece and keeps its order.
+ */
+export const HotLine: React.FC<{line: string; hot: Set<string>; box: (text: string) => React.ReactNode; plain: (text: string) => React.ReactNode}> = ({line, hot, box, plain}) => {
+  const {copy} = useDesign(), words = line.split(' '), segs: {t: string; hot: boolean; name: number}[] = [];
+  const split = copy.ar ? namesIn(words).filter(([first, last]) => new Set(words.slice(first, last + 1).map((w) => hot.has(w))).size > 1) : [];
+  words.forEach((t, i) => { const h = hot.has(t), name = split.findIndex(([first, last]) => i >= first && i <= last), last = segs[segs.length - 1]; if (last && last.hot === h && last.name === name) last.t += ' ' + t; else segs.push({t, hot: h, name}); });
+  const piece = (sg: typeof segs[number], k: number) => <React.Fragment key={k}>{k > 0 ? ' ' : ''}{sg.hot ? box(sg.t) : plain(sg.t)}</React.Fragment>, out: React.ReactNode[] = [];
+  for (let k = 0; k < segs.length; k += 1) {
+    const from = k; if (segs[k].name < 0) { out.push(piece(segs[k], k)); continue; }
+    while (segs[k + 1]?.name === segs[from].name) k += 1;
+    out.push(<React.Fragment key={from}>{from > 0 ? ' ' : ''}<span dir="ltr" style={{unicodeBidi: 'isolate'}}>{segs.slice(from, k + 1).map(piece)}</span></React.Fragment>);
+  }
+  return <>{out}</>;
+};
+
 /** One headline line: the lime wipes in from the right just before the word lands, then the ink slams onto it. */
 const LineRow: React.FC<{line: string; at: number; size: number; box: number; family: string; weight: number; width:number; color: string; hot: Set<string>; origin: string}> = (o) => {
   const {copy} = useDesign();
@@ -136,17 +174,12 @@ const LineRow: React.FC<{line: string; at: number; size: number; box: number; fa
   const s = slam(f, o.at, 1.3);
   const safety = Math.min(1,o.width/Math.max(1,widthOf(o.line,o.size,o.family,o.weight)));
   const wipe = ramp(f, o.at - 8, 8, Easing.out(Easing.cubic));
-  const segs: {t: string; hot: boolean}[] = [];
-  for (const w of o.line.split(' ')) { const h = o.hot.has(w); const last = segs[segs.length - 1]; if (last && last.hot === h) last.t += ' ' + w; else segs.push({t: w, hot: h}); }
   return <div style={{height: o.box, lineHeight: `${o.box}px`, fontFamily: o.family, fontWeight: o.weight, fontSize: o.size, color: o.color, whiteSpace: 'pre', direction: copy.dir,
     transform: s.on ? `translate(${s.dx}px, ${s.dy}px) scale(${s.scale * safety})` : undefined, transformOrigin: o.origin}}>
-    {segs.map((sg, k) => <React.Fragment key={k}>{k > 0 ? ' ' : ''}
-      {sg.hot
-        ? <span style={{position: 'relative', display: 'inline-block', padding: '0 0.03em', margin: '0 -0.03em'}}>
-          <span style={{position: 'absolute', left: 0, right: 0, top: o.size * 0.06, bottom: 0, background: LIME, transform: `translate(${-MIS}px, ${MIS}px)`, clipPath: copy.ar ? `inset(0 0 0 ${(1 - wipe) * 100}%)` : `inset(0 ${(1 - wipe) * 100}% 0 0)`}}/>
-          <span style={{position: 'relative', opacity: s.on ? 1 : 0}}>{sg.t}</span></span>
-        : <span style={{opacity: s.on ? 1 : 0}}>{sg.t}</span>}
-    </React.Fragment>)}
+    <HotLine line={o.line} hot={o.hot} plain={(text) => <span style={{opacity: s.on ? 1 : 0}}>{text}</span>}
+      box={(text) => <span style={{position: 'relative', display: 'inline-block', padding: '0 0.03em', margin: '0 -0.03em'}}>
+        <span style={{position: 'absolute', left: 0, right: 0, top: o.size * 0.06, bottom: 0, background: LIME, transform: `translate(${-MIS}px, ${MIS}px)`, clipPath: copy.ar ? `inset(0 0 0 ${(1 - wipe) * 100}%)` : `inset(0 ${(1 - wipe) * 100}% 0 0)`}}/>
+        <span style={{position: 'relative', opacity: s.on ? 1 : 0}}>{text}</span></span>}/>
   </div>;
 };
 export const Headline: React.FC<{text: string; top: number; width?: number; right?: number; size: number; min: number; lines: number; at: number; stagger?: number; family?: string; weight?: number; color?: string; lh?: number; hot?: boolean; align?: 'right' | 'left' | 'center'}> = (o) => {
@@ -218,20 +251,22 @@ export const CrossStamp: React.FC<{size: number; at: number; rot?: number; color
 export const CopyContext = React.createContext<SceneCopy>(sceneCopy({lang:'ar'}));
 export const useDesign = () => {
   const copy = React.useContext(CopyContext);
-  const font = useTypographyFont() ?? HEAD;
-  return {copy, HEAD:font, weight:displayWeight(font,HEAD,400),
+  const font = useTypographyFont() ?? HEAD, weight = displayWeight(font,HEAD,400), shown = useDesignText();
+  return {copy, HEAD:font, weight,
+    band:()=>digitBand(font,weight,shown('0123456789')),
     fit:(text:string,o:Parameters<typeof fit>[1])=>fit(text,{...o,family:o.family ?? font}),
-    canFit:(text:string,o:Parameters<typeof fit>[1])=>canFit(text,{...o,family:o.family ?? font}),
+    canFit:(text:string,o:Parameters<typeof fit>[1])=>canFit(text,o.family ? o : {...o,family:font,weight:displayWeight(font,HEAD,o.weight ?? 400)}),
     word:(key:Parameters<typeof styleWord>[0])=>styleWord(key,copy.ar)};
 };
 export const sectionNumeral = (index?:number) => index !== undefined && Number.isInteger(index) && index > 0 ? String(index).padStart(2,'0') : undefined;
 
-/** Preserve the pilot size; only overlong supplied copy needs horizontal fit safety. */
-export const SafeWord: React.FC<{text:string; width:number; size:number; family?:string; weight?:number; spacing?:number}> = ({text,width,size,family=SANS,weight=900,spacing=0}) => {
+/** Preserve the pilot size; only overlong supplied copy needs horizontal fit safety. `ltr`: a handle or an address, which reads left to right inside copy of either direction. */
+export const SafeWord: React.FC<{text:string; width:number; size:number; family?:string; weight?:number; spacing?:number; ltr?:boolean}> = ({text,width,size,family=SANS,weight=900,spacing=0,ltr=false}) => {
   const {copy} = useDesign();
   const natural = widthOf(text,size,family,weight) + Math.max(0,Array.from(text).length-1)*spacing;
   if(natural <= width)return <>{text}</>;
-  return <span data-fit-width={width} style={{display:'inline-block',width,verticalAlign:'top',textAlign:copy.align}}><span style={{display:'inline-block',whiteSpace:'pre',transform:`scaleX(${width/Math.max(1,natural)})`,transformOrigin:copy.side}}>{text}</span></span>;
+  // The words are scaled from the side the copy starts on, so they have to run past the other one: the column keeps the direction of the copy.
+  return <span data-fit-width={width} style={{display:'inline-block',width,verticalAlign:'top',textAlign:copy.align,...(ltr?{direction:copy.dir}:{})}}><span style={{display:'inline-block',whiteSpace:'pre',transform:`scaleX(${width/Math.max(1,natural)})`,transformOrigin:copy.side,...(ltr?{direction:'ltr' as const}:{})}}>{text}</span></span>;
 };
 
 /** Fit the entire strip group above the measured head, including spring/rotation overscan. */

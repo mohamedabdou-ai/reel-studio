@@ -25,13 +25,14 @@ const Drawing:React.FC<{d:any}>=({d})=>{
   {d.items.map((item:any,i:number)=>{const p=slots[i],isFocus=i===d.focusIndex,k=isFocus?ramp(f,focus,fd):0;
    const title=fit(item.label,{width:p.w-72,size:64,min:28,lines:2,weight:700,family:HEAD}),detail=fit(item.detail??'',{width:p.w-72,size:30,min:18,lines:2,weight:500,family:BODY});
    const width=Math.max(1,...title.lines.map(l=>textW(l,HEAD,title.size,displayWeight(HEAD,'Reem Kufi',700))),...detail.lines.map(l=>textW(l,BODY,detail.size,500)));
-   const height=title.lines.length*title.box+(item.detail?8+detail.lines.length*detail.box:0);
+   // The letters of another font hang further below their line, so its detail stands lower.
+   const own=HEAD==='Reem Kufi',gap=own?8:8+.2*title.size,height=title.lines.length*title.box+(item.detail?gap+detail.lines.length*detail.box:0);
    const scale=Math.min(1,(p.w-72)/width,(p.h-48)/Math.max(1,height));
    title.size*=scale;title.box*=scale;detail.size*=scale;detail.box*=scale;
    return <Piece key={item.id} id={'mb-'+i} x={p.x} y={p.y-18*k} w={p.w} h={p.h} rot={p.rot*(1-k*.5)} color={fills[i%4]} shape={rectShape(9)} enter={{at:4+i*2,from:[i%2?-80:80,-20],dur:15}} track={{at:gather,dur:gd,from:[i%2?-14:14,i%2?-10:10],rot:2,lift:.6}} z={isFocus&&f>=focus?18:4+i} depth={.8+k}>
     <div data-focus={isFocus?k:0} style={{position:'absolute',inset:'30px 36px 18px',display:'flex',flexDirection:'column',justifyContent:'center',direction:copy.dir,textAlign:copy.align,color:inks[i%4]}}>
      <div style={{fontFamily:HEAD,fontWeight:displayWeight(HEAD,'Reem Kufi',700),fontSize:title.size,lineHeight:title.box+'px'}}>{title.lines.map((l,j)=><div key={j}>{l}</div>)}</div>
-     {item.detail?<div style={{fontFamily:BODY,fontWeight:500,fontSize:detail.size,lineHeight:detail.box+'px',marginTop:8}}>{detail.lines.map((l,j)=><div key={j}>{l}</div>)}</div>:null}
+     {item.detail?<div style={{fontFamily:BODY,fontWeight:500,fontSize:detail.size,lineHeight:detail.box+'px',marginTop:own?8:gap*scale}}>{detail.lines.map((l,j)=><div key={j}>{l}</div>)}</div>:null}
     </div>
     <Tape cx={i%2?p.w-12:12} cy={8} len={76} h={28} rot={i%2?36:-40} at={20+i*2} id={'mb-pt'+i}/>
    </Piece>;

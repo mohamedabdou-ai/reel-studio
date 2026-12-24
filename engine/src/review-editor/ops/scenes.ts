@@ -28,8 +28,8 @@ import { carryEntrances, dropForegrounds, repairForegrounds } from "./anchors.ts
 import { deepEqual, removeIn, setIn, type Path } from "./paths.ts";
 import { TEMPLATE_DATA } from "./demo.ts";
 import { finalize, refuse, unchanged, type OpResult } from "./result.ts";
-import { KIT_LAYOUT, KIT_TEMPLATE_FAMILIES, TEMPLATE_TEXT, isKitFamily, kitTemplate, type KitTemplateFamily } from "./templates.ts";
-import { clamp, insertSorted, limitFrame, removeAt, replaceAt, sceneEnd, sceneIndex, uniqueSlug, type Scene } from "./util.ts";
+import { KIT_LAYOUT, KIT_TEMPLATE_FAMILIES, TEMPLATE_TEXT, isKitFamily, kitLeastFrames, kitTemplate, type KitTemplateFamily } from "./templates.ts";
+import { clamp, insertSorted, limitFrame, removeAt, replaceAt, sceneEnd, sceneIndex, secondsText, uniqueSlug, type Scene } from "./util.ts";
 
 export { sceneDemoFields, demoScenes, type DemoScene } from "./demo.ts";
 export { KIT_TEMPLATE_FAMILIES, kitTemplate, type KitTemplateFamily } from "./templates.ts";
@@ -282,15 +282,15 @@ function addKitScene(m: EditManifest, family: KitTemplateFamily, options: { atFr
   const refusal = kitRefusal(m, family);
   if (refusal) return refuse(refusal);
   const fps = m.source.fps;
-  const least = Math.ceil(2 * fps);
+  const least = kitLeastFrames(family, fps);
   const limit = limitFrame(m);
   const last = m.scenes[m.scenes.length - 1];
   const after = last ? sceneEnd(last) : 0;
   // The ending scene is always the last one, whatever the playhead says; every other template goes where the playhead finds room.
   const slot = family === "creator-cta" ? (limit - after >= least ? { from: after, room: limit - after } : null) : freeRoomAt(m, options.atFrame ?? 0, limit, least);
-  if (!slot) return refuse(family === "creator-cta" ? NO_ROOM_AFTER_LAST : "لا توجد مساحة خالية بطول ثانيتين على الأقل لمشهد جديد. قصّر مشهدًا أو انقل المؤشر إلى مكان خالٍ.");
+  if (!slot) return refuse(family === "creator-cta" ? NO_ROOM_AFTER_LAST : `لا توجد مساحة خالية بطول ${secondsText(least, fps)} على الأقل لمشهد جديد. قصّر مشهدًا أو انقل المؤشر إلى مكان خالٍ.`);
   const asked = options.durationInFrames === undefined ? slot.room : Math.min(slot.room, Math.round(options.durationInFrames));
-  if (!(asked >= least)) return refuse("مدة المشهد يجب ألا تقل عن ثانيتين.");
+  if (!(asked >= least)) return refuse(`مدة المشهد يجب ألا تقل عن ${secondsText(least, fps)}.`);
   const kit = kitTemplate(family, fps, asked);
   if (family === "creator-cta") {
     kit.data.keyword = m.creator!.ending.cta;

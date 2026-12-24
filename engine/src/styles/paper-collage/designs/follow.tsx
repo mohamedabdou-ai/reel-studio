@@ -14,8 +14,9 @@ const FollowDrawing: React.FC<{d: {handle: string; message: string}; tap: number
   const {HEAD, copy, word} = useKit();
   const f = useCurrentFrame();
   const letter = d.handle.replace('@', '').slice(0, 1).toUpperCase();
-  const handle = fit(d.handle, {width: 600, size: 116, min: 70, lines: 1, weight: 700, family: LAT});
-  const hw = Math.round(textW(d.handle, LAT, handle.size, 700)) + 100;
+  // The strip grows with a long account name as far as the frame allows, and then the name gets smaller.
+  const big = fit(d.handle, {width: 600, size: 116, min: 70, lines: 1, weight: 700, family: LAT}).size, handleSize = Math.floor(big * Math.min(1, 800 / textW(d.handle, LAT, big, 700)));
+  const hw = Math.round(textW(d.handle, LAT, handleSize, 700)) + 100;
   const msg = fit(d.message, {width: 700, size: 54, min: 36, lines: 1, weight: 600, family: BODY});
   const mw = Math.round(textW(d.message, BODY, msg.size, 600)) + 104;
   const BW = 680, BH = 156, BX = 200, BY = 972;
@@ -42,7 +43,7 @@ const FollowDrawing: React.FC<{d: {handle: string; message: string}; tap: number
       <PieceText text={letter} h={324} size={230} family={LAT} weight={700} color={C.ink} dy={-14}/>
     </Piece>
     <Piece id="fl-handle" x={540 - hw / 2 + 14} y={664} w={hw} h={140} rot={-1.8} color={C.card} shape={rectShape(7)} enter={{at: 20, from: [260, 20], dur: 15}} z={7} depth={0.7}>
-      <PieceText text={d.handle} h={140} size={handle.size} family={LAT} weight={700} color={C.ink} dy={-6} dir="ltr"/>
+      <PieceText text={d.handle} h={140} size={handleSize} family={LAT} weight={700} color={C.ink} dy={-6} dir="ltr"/>
       <Tape cx={26} cy={14} len={104} h={42} rot={-38} at={36} id="fl-ht"/>
     </Piece>
     <Piece id="fl-msg" x={540 - mw / 2 - 24} y={806} w={mw} h={96} rot={1.4} color={C.terra} shape={rectShape(8)} enter={{at: 30, from: [-280, 20], dur: 15}} z={8} depth={0.6}>

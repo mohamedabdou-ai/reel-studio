@@ -1,4 +1,4 @@
-import {displayWeight as headlineWeight} from '../../../style-kit/design-safety';
+import {displayLineHeight, displayWeight as headlineWeight} from '../../../style-kit/design-safety';
 import React from 'react';
 import {Easing, useCurrentFrame} from 'remotion';
 import type {FamilyDesignProps} from '../../family-designs';
@@ -15,7 +15,7 @@ const CommentBody: React.FC<{d: any; n: string}> = ({d}) => {
   const fill = ramp(f, 70, 22, Easing.inOut(Easing.cubic));      // the send button fills with light after the sweep has crossed
   const S = 176;
   return <>
-    <Headline text={d.copy.label('templateLine')} top={292} opts={[{size: 116, min: 76, lines: 2}]} at={2}/>
+    <Headline text={d.copy.label('templateLine')} top={292} opts={[{size: Math.round(116 * 1.2 / displayLineHeight(d.font, 'Grid Sans', 1.2)), min: 76, lines: 2}]} at={2}/>
     <Glass x={fx} y={fy} w={fw} h={fh} r={68} at={10} dark={0.75} thick active={0.7} sweepAt={58}>
       <div style={{position: 'absolute', [d.copy.side]: 76, top: 0, bottom: 0, display: 'flex', alignItems: 'center', direction: d.copy.dir}}>
         <div style={{fontFamily: d.font, fontWeight:headlineWeight(d.font,'Grid Sans',700), fontSize: kw.size, lineHeight: 1.3, color: '#fff', whiteSpace: 'nowrap', textShadow: GLOW,

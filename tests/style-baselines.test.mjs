@@ -20,6 +20,17 @@ import {BASELINE_FILE, BASELINE_SECTIONS, captureStyleBaselines} from '../script
 // for English labels, direction and display type; Arabic pilot markup stays identical.
 // 2026-10-28: five approved V4 style ports re-record only their existing keys; see state/v4-five-styles-baseline-changes.json.
 // 2026-10-31: magazine-interview migrations: state/magazine-system-baseline-changes.json, state/magazine-system-baseline-changes-task12.json, state/magazine-system-baseline-changes-d2.json, state/magazine-system-baseline-changes-d3.json, state/magazine-system-baseline-changes-d4.json, state/magazine-system-baseline-changes-task16.json, state/magazine-system-baseline-changes-task20.json, state/magazine-system-baseline-changes-task21.json.
+// 2026-12-23: paper-collage kinetic:checklist markup was re-recorded: a missing-list title that leaves its column takes two lines. See tests/scene-library-engine-faults.test.mjs.
+// 2026-12-23: seven more markup keys were re-recorded when text stopped being cut, covered or written over (kinetic-paper follow, the calligraphic-receipts and liquid-glass
+// missing lists, the liquid-glass and magazine meter, the magazine message board): a browser draws the same picture for the recorded data. See tests/scene-library-design-faults.test.mjs.
+// 2026-12-23: nine more: the section-deck statement stands under the face when no head is known, and paper-collage and liquid-glass write in an ink that reads on their coloured
+// plates (kinetic-hook, image-compare, outcome, creator-cta). See the same test.
+// 2026-12-23: six more: kinetic-paper draws the accent words of token-lens, meter-receipt, chapter-quote and kinetic-text in its dark accent ink, and the general ticket of
+// calligraphic-receipts and paper-collage is no paler than its white words can bear. See the same test.
+// 2026-12-24: three more: the promise of the section-deck comment starts after its arrow, and the kinetic-paper comments start under a title of two lines. See tests/scene-library-fonts.test.mjs.
+// Four more on the same day: the small line over a section-deck title is wiped in along its letters, with room above and below them; in the recorded font the picture is the same.
+// One more: the unit that reads down the edge of a kinetic-paper number stands on its plate in English copy too. See tests/scene-library-design-faults.test.mjs.
+// One more: the words the magazine shows as they are said are cut only by masks that have room for their dots and hamzas. See the same test.
 const fixture = v4Baseline(JSON.parse(await readFile(BASELINE_FILE, 'utf8')));
 // The recorded example files are passed back, so an example added to instructions/examples later changes nothing.
 const recordedExamples = Object.keys(fixture.parses).filter((key) => key.startsWith('example:')).map((key) => key.slice('example:'.length));

@@ -2,6 +2,7 @@
 import React from 'react';
 
 import type {FamilyDesignProps} from '../../family-designs';
+import {displayLineHeight} from '../../../style-kit/design-safety';
 import {C, BODY, textW, rectShape, polyShape, bubbleVerts, fit, Stage, Piece, Tape, PieceText, Headline, DesignProvider, useKit} from './kit';
 
 export const Comment: React.FC<FamilyDesignProps> = p => {
@@ -18,7 +19,7 @@ const CommentDrawing: React.FC<{d: {keyword: string; promise: string}}> = ({d}) 
   const pr = fit(d.promise, {width: 560, size: 50, min: 36, lines: 1, weight: 700, family: BODY});
   const prW = Math.round(textW(d.promise, BODY, pr.size, 700)) + 130;
   return <Stage offcuts={{family: 'torn', colors: [C.mustard, C.teal, C.terra]}}>
-    <Headline text={word('commentPrompt')} top={284} at={2} id="cm-h" keyWord={word('comments')} keyColor={C.teal} keyInk={C.card} size={124}/>
+    <Headline text={word('commentPrompt')} top={284} at={2} id="cm-h" keyWord={word('comments')} keyColor={C.teal} keyInk={C.card} size={Math.round(124 * 1.14 / displayLineHeight(HEAD, 'Reem Kufi', 1.14))}/>
     <Piece id="cm-bubble" x={BX} y={BY} w={BW} h={BH} rot={-1.4} color={C.card} shape={polyShape(bubbleVerts({x: BW - 250, w: 96, tip: [BW - 130, BH + 112]}, 74), 1.6)}
       enter={{at: 8, from: [0, 220], dur: 18, rot: 4}} z={3} depth={1}>
       <Tape cx={BW - 70} cy={22} len={170} h={54} rot={34} at={32} from="r" id="cm-bt"/>

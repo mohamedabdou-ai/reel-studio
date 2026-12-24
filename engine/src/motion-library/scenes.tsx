@@ -34,7 +34,7 @@ const NumberText:React.FC<{from:number;to:number;progress:number;toFixed:number;
 const Heading:React.FC<{theme:SceneTheme;kicker:string;title:string;frame:number;distance:number}>=({theme,kicker,title,frame,distance})=>
   <div style={{position:'absolute',left:INK_LEFT,top:286,width:865}}><FrameReveal frame={frame} duration={18} distance={distance}>
     <FitText text={kicker} theme={theme} width={865} height={36} size={24} min={16} lines={1} role="label" color={theme.accentInk??theme.accent}/>
-    <div style={{marginTop:14}}><FitText text={title} theme={theme} width={865} height={158} size={66} min={30} lines={2} role="title" align="right"/></div>
+    <div style={{marginTop:14,paddingBottom:24}}><FitText text={title} theme={theme} width={865} height={158} size={66} min={30} lines={2} role="title" align="right"/></div>
   </FrameReveal></div>;
 
 

@@ -3,7 +3,7 @@ import {useDesignData} from '../../../style-kit/digits';
 import React from 'react';
 import {AbsoluteFill, useCurrentFrame} from 'remotion';
 import type {FamilyDesignProps} from '../../family-designs';
-import {X0, CW, clamp01, ramp, pop, Ground, Check, usePalette, sectionNumeral, sceneCopy} from './kit';
+import {X0, CW, clamp01, ramp, pop, Ground, Check, usePalette, useFit, sectionNumeral, sceneCopy} from './kit';
 
 export const Follow: React.FC<FamilyDesignProps> = ({scene, sectionIndex}) => {
   if (scene.family !== 'follow') return null;
@@ -12,6 +12,8 @@ export const Follow: React.FC<FamilyDesignProps> = ({scene, sectionIndex}) => {
   const n = sectionNumeral(sectionIndex);
   const tap = 80;
   const P = usePalette(copy.ar);
+  // A long account name gets smaller and never leaves the frame.
+  const handleSize = useFit(copy.ar)(d.handle, {width: CW, size: 112, min: 40, lines: 1, weight: 900}).size;
   const f = useCurrentFrame();
   const card = pop(f, 6, 14, 150);
   const press = f >= tap && f < tap + 6 ? 0.93 : 1, followed = f >= tap + 4;
@@ -22,7 +24,7 @@ export const Follow: React.FC<FamilyDesignProps> = ({scene, sectionIndex}) => {
       display: 'flex', flexDirection: 'column', alignItems: 'center'}}>
       <div style={{width: 300, height: 300, borderRadius: 150, border: `7px solid ${P.accent}`, display: 'flex', alignItems: 'center', justifyContent: 'center',
         fontFamily: P.font, fontWeight: 900, fontSize: 168, color: P.ink, background: 'rgba(255,255,255,0.05)'}}>{letter}</div>
-      <div style={{marginTop: 46, fontFamily: P.font, fontWeight: 900, fontSize: 112, color: P.ink, direction: 'ltr', lineHeight: 1.1}}>{d.handle}</div>
+      <div style={{marginTop: 46, fontFamily: P.font, fontWeight: 900, fontSize: handleSize, color: P.ink, direction: 'ltr', lineHeight: 1.1}}>{d.handle}</div>
       <div style={{marginTop: 22, width: 860, textAlign: 'center', fontFamily: P.font, fontWeight: 600, fontSize: 52, lineHeight: 1.35, color: P.dim, direction: copy.dir}}>{d.message}</div>
       <div style={{marginTop: 64, width: 600, height: 140, borderRadius: 70, transform: `scale(${press})`, boxSizing: 'border-box',
         background: followed ? 'transparent' : P.accent, border: `5px solid ${P.accent}`, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 16, direction: copy.dir}}>

@@ -4,11 +4,11 @@ import {useTiming,countTiming} from '../../../style-kit/design-safety';
 import React from 'react';
 import {AbsoluteFill, Easing, useCurrentFrame} from 'remotion';
 import type {FamilyDesignProps} from '../../family-designs';
-import {W, X1, CW, MIS, PAPER, CARD, INK, LIME, SANS, ramp, num, slam, widthOf, Slam, Ground, Headline, Kicker, PaperFx, useDesign, SafeWord, X0} from './kit';
+import {W, X1, CW, MIS, PAPER, CARD, INK, LIME, SANS, ramp, num, slam, widthOf, tabularWidth, Slam, Ground, Headline, Kicker, PaperFx, useDesign, SafeWord, X0} from './kit';
 
 
 export const CountSplit: React.FC<FamilyDesignProps> = ({scene, seam}) => {
-  const {copy, HEAD, weight, fit} = useDesign();
+  const {copy, HEAD, weight, fit, band} = useDesign();
   if (scene.family !== "count") return null;
   const shown = useDesignText();
   const d = scene.data;
@@ -18,8 +18,8 @@ export const CountSplit: React.FC<FamilyDesignProps> = ({scene, seam}) => {
   const roll = ramp(f, timing.roll, timing.duration, Easing.bezier(0.2, 0.8, 0.2, 1));
   const value = shown(num(d.value * roll));
   const t = fit(d.title, {width: CW - 20, size: 112, min: 76, lines: 2});
-  const SZ = 500, topD = 0.12 * SZ, hD = 0.57 * SZ;
-  const numW = widthOf(shown(num(d.value)), SZ, HEAD, weight), sufW = widthOf(d.suffix, SZ * 0.5, HEAD, weight);
+  const SZ = 500, digits = band(), topD = digits.top * SZ, hD = digits.height * SZ;
+  const numW = tabularWidth(shown(num(d.value)), SZ, HEAD, weight), sufW = widthOf(d.suffix, SZ * 0.5, HEAD, weight);
   const total = numW + sufW + 12;
   const titleTop = 372, numTop = titleTop + t.lines.length * t.box + 40;
   // The lime plate hugs the number so the 10 px slip shows: bare lime lower left, the ink overhangs upper right.
@@ -49,7 +49,7 @@ export const CountSplit: React.FC<FamilyDesignProps> = ({scene, seam}) => {
       {/* the unit reads down the edge like a spine label, the badge is a small printed square under it */}
       <Slam at={timing.unit} from={1.3} origin="50% 50%" style={{position: 'absolute', [copy.opposite]: tagLeft, top: numTop, width: 84, height: slabH + 12}}>
         <div style={{position: 'absolute', [copy.opposite]: 0, top: 0, width: 84, height: tagH, background: INK}}>
-          <div style={{position: 'absolute', [copy.opposite]: 0, top: tagH, width: tagH, height: 84, transformOrigin: '0 0', transform: 'rotate(-90deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', direction: copy.dir, whiteSpace: 'nowrap', color: PAPER, fontFamily: SANS, fontWeight: 900, fontSize: unitSize}}><DesignText>{d.unit}</DesignText></div></div>
+          <div style={{position: 'absolute', left: 0, top: tagH, width: tagH, height: 84, transformOrigin: '0 0', transform: 'rotate(-90deg)', display: 'flex', alignItems: 'center', justifyContent: 'center', direction: copy.dir, whiteSpace: 'nowrap', color: PAPER, fontFamily: SANS, fontWeight: 900, fontSize: unitSize}}><DesignText>{d.unit}</DesignText></div></div>
       </Slam>
         {d.badge ? <Slam at={timing.badge} style={{position:"absolute",[copy.opposite]:tagLeft,top:numTop}}><div style={{position: 'absolute', [copy.opposite]: 0, top: tagH + 14, width: 84, height: 84, border: `7px solid ${INK}`, boxSizing: 'border-box', background: CARD, display: 'flex', alignItems: 'center', justifyContent: 'center', fontFamily: SANS, fontWeight: 900, fontSize: 25, color: INK, direction: copy.dir}}><SafeWord text={d.badge} width={70} size={25}/></div></Slam> : null}
       </div>

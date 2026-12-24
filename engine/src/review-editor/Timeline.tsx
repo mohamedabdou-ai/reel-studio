@@ -171,7 +171,7 @@ function describeSelection(sel: Selection, m: EditManifest): string | null {
 
 
 
-export const Timeline: React.FC<{ onNotify: (kind: ToastKind, text: string) => void }> = ({ onNotify }) => {
+export const Timeline: React.FC<{ onNotify: (kind: ToastKind, text: string) => void; lanes?: readonly LaneId[] }> = ({ onNotify, lanes = LANE_ORDER }) => {
   const store = useEditorStore();
   const manifest = useEditor((s) => s.manifest);
   const selection = useEditor((s) => s.selection);
@@ -420,14 +420,14 @@ export const Timeline: React.FC<{ onNotify: (kind: ToastKind, text: string) => v
       <div className="rv-tl-body">
         <div className="rv-tl-gutter">
           <div style={{ height: RULER_H }} />
-          {LANE_ORDER.map((id) => (
+          {lanes.map((id) => (
             <div key={id} className="rv-tl-glabel" style={{ height: LANE_H[id] }}>{LANE_TITLES[id]}<small>{model.lanes[id].items.length || ""}</small></div>
           ))}
         </div>
         <div className="rv-tl-scroll" ref={scrollRef}>
           <div className="rv-tl-canvas" style={{ width: contentWidth }}>
             <Ruler fps={fps} ppf={ppf} winFrom={win.from} winTo={win.to} scrub={scrubProps} />
-            {LANE_ORDER.map((id) => (
+            {lanes.map((id) => (
               <LaneView key={id} lane={model.lanes[id]} height={LANE_H[id]} ppf={ppf} winFrom={win.from} winTo={win.to} fps={fps}
                 selectedKey={selectedFor(id)} ghost={ghost && ghost.lane === id ? ghost : null} pointer={pointer} />
             ))}

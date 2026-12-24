@@ -3,6 +3,7 @@ import {bundleEngine} from './engine-bundle.mjs';
 // Fixed glyph geometry isolates the draw contract from browser font rasterization.
 const canvas = `
 import {designWarning} from '../style-kit/design-safety';
+import {directionOf,namesIn} from '../arabic/word-order.ts';
 export {fit,text,fontAt,layout} from './canvas-real';
 export const MoveCanvas=()=>null;
 const body={id:0,kind:'body',x:0,y:20,w:80,h:20,cx:40,cy:30};
@@ -34,7 +35,7 @@ export function drawLog(Component,t,look) {
     get(target,key){return key in target?target[key]:(...args)=>log.push([key,...args]);},
     set(target,key,value){log.push(['set',key,value]);target[key]=value;return true;},
   });
-  const props={text:'one two',stamp:'OK',font:'Cairo',size:40,ink:'#fff',accent:'#fc0',fps:30,durationInFrames:240,width:270,height:480,...(look?{look}:{})};
+  const props={text:'أول آخر',stamp:'تم',font:'Cairo',size:40,ink:'#fff',accent:'#fc0',fps:30,durationInFrames:240,width:270,height:480,...(look?{look}:{})};
   Component(props).props.draw(ctx,t,props);
   return log;
 }

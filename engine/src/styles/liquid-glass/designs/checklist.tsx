@@ -3,7 +3,7 @@ import {displayWeight as headlineWeight} from '../../../style-kit/design-safety'
 import React from 'react';
 import {Easing, useCurrentFrame} from 'remotion';
 import type {FamilyDesignProps} from '../../family-designs';
-import {C, MONO, DIM, GLOW, rgba, clamp01, mix, ramp, fit, Glass, Chip, Headline, headH, StatusRing, lensState, DesignScene, X0, X1, CW} from './kit';
+import {C, MONO, DIM, GLOW, rgba, clamp01, mix, ramp, fit, widthOf, Glass, Chip, Headline, headH, StatusRing, lensState, DesignScene, X0, X1, CW} from './kit';
 import {glassWord} from './copy';
 // ---- checklist ----
 export const checkGeo = (d: any) => {
@@ -25,6 +25,9 @@ const ChecklistBody: React.FC<{d: any; n: string}> = ({d}) => {
   const done = missing ? 0 : d.items.filter((i: any) => f >= i.atFrame + 10).length;
   const prog = missing ? 0 : clamp01(done / g.total);
   const ringSize = g.compact ? 80 : 96;
+  const tag = (i: number) => `0${i + 1} · ${glassWord(missing ? 'missing' : 'done', d.copy)}`;
+  // The label ends before the tag on its row.
+  const labelW = Math.min(520, CW - (44 + ringSize + 34 + 76) - 52 - Math.ceil(widthOf(tag(0), MONO, 26, 600, 3)) - 16);
   return <>
     <Chip text={d.kicker} y={292} at={2} dot={missing ? C.rose : C.cyan}/>
     <Headline text={d.title} top={376} width={CW - 215} opts={[{size: 112, min: 70, lines: 2}]} at={6}/>
@@ -42,7 +45,7 @@ const ChecklistBody: React.FC<{d: any; n: string}> = ({d}) => {
         const cy = g.rowCy[i] - g.panel.y;
         const p = ramp(f, it.atFrame, 22, Easing.inOut(Easing.cubic));
         const on = ramp(f, it.atFrame - 6, 10) * (i < d.items.length - 1 ? 1 - ramp(f, g.ats[i + 1] - 16, 10) : 1);
-        const t = fit(it.label, d.font, 700, 520, {size: g.compact ? 54 : 62, min: 40, lines: 1}, 1.2);
+        const t = fit(it.label, d.font, 700, labelW, {size: g.compact ? 54 : 62, min: 40, lines: 1}, 1.2);
         const dd = fit(it.detail, d.font, 400, 520, {size: g.compact ? 32 : 38, min: 26, lines: 1}, 1.3);
         return <React.Fragment key={i}>
           <div style={{position: 'absolute', [d.copy.opposite]: 22, [d.copy.side]: 22, top: cy - g.rowH / 2 + 4, height: g.rowH - 8, borderRadius: 34, opacity: on,
@@ -53,7 +56,7 @@ const ChecklistBody: React.FC<{d: any; n: string}> = ({d}) => {
             <div style={{fontFamily: d.font, fontWeight:headlineWeight(d.font,'Grid Sans',700), fontSize: t.size, lineHeight: 1.2, color: '#fff', whiteSpace: 'nowrap', textShadow: GLOW}}>{it.label}</div>
             <div style={{fontFamily: d.font, fontWeight: 400, fontSize: dd.size, lineHeight: 1.3, color: missing ? rgba(C.rose, 0.95) : DIM, whiteSpace: 'nowrap'}}>{it.detail}</div>
           </div>
-          <div style={{position: 'absolute', [d.copy.opposite]: 52, top: cy - 18, fontFamily: MONO, fontWeight: 600, fontSize: 26, letterSpacing: 3, direction: 'ltr', color: missing ? rgba(C.rose, 0.95) : C.cyan, opacity: ramp(f, it.atFrame + 6, 10)}}><DesignText>{`0${i + 1} · ${glassWord(missing ? 'missing' : 'done', d.copy)}`}</DesignText></div>
+          <div style={{position: 'absolute', [d.copy.opposite]: 52, top: cy - 18, fontFamily: MONO, fontWeight: 600, fontSize: 26, letterSpacing: 3, direction: 'ltr', color: missing ? rgba(C.rose, 0.95) : C.cyan, opacity: ramp(f, it.atFrame + 6, 10)}}><DesignText>{tag(i)}</DesignText></div>
           {i < d.items.length - 1 ? <div style={{position: 'absolute', [d.copy.opposite]: 44, [d.copy.side]: 44, top: cy + g.rowH / 2 - 1, height: 1.5, background: 'rgba(255,255,255,0.12)'}}/> : null}
         </React.Fragment>;
       })}

@@ -39,14 +39,17 @@ const signature = (i: Issue) => `${i.code}|${i.path}|${i.detail ?? i.message}`;
 
 
 
+/** The errors `after` has that `before` did not: what one change broke. */
+export function freshErrors(before: EditManifest, after: EditManifest): Issue[] {
+  const now = validateManifest(after);
+  if (now.ok) return [];
+  const prior = new Set(validateManifest(before).issues.filter((i) => i.severity === "error").map(signature));
+  return now.issues.filter((i) => i.severity === "error" && !prior.has(signature(i)));
+}
+
 export function finalize<T extends object = Empty>(before: EditManifest, after: EditManifest, extra?: T, notes: string[] = []): OpResult<T> {
   if (after === before) return unchanged(before, extra, notes);
-  const now = validateManifest(after);
-  if (!now.ok) {
-    const errors = now.issues.filter((i) => i.severity === "error");
-    const prior = new Set(validateManifest(before).issues.filter((i) => i.severity === "error").map(signature));
-    const fresh = errors.filter((i) => !prior.has(signature(i)));
-    if (fresh.length) return { ok: false, reason: issuesReason(fresh), ...(extra && "report" in extra ? { report: (extra as any).report } : {}) };
-  }
+  const fresh = freshErrors(before, after);
+  if (fresh.length) return { ok: false, reason: issuesReason(fresh), ...(extra && "report" in extra ? { report: (extra as any).report } : {}) };
   return { ok: true, manifest: after, changed: true, notes, ...(extra ?? ({} as T)) };
 }

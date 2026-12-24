@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {mkdtemp, readFile, writeFile, readdir, rm, mkdir} from 'node:fs/promises';
+import {mkdtemp, readFile, writeFile, readdir, rm, mkdir, symlink} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
@@ -112,13 +112,25 @@ test('a dead settings process cannot leave a permanent save lock', async t => {
   assert.equal((await save(example, null)).status, 200);
 });
 
-test('setup refuses an unsafe Node package location before invoking the installer', async t => {
+test('setup starts beside a package.json and refuses a linked browser folder before invoking the installer', async t => {
   const {root, api, save} = await instance(t);
+  const start = () => api('setup', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'});
+  await mkdir(path.join(root, 'scripts'), {recursive: true});
+  await mkdir(path.join(root, 'state'), {recursive: true});
+  await writeFile(path.join(root, 'scripts', 'studio.mjs'), "import {writeFile} from 'node:fs/promises'; await writeFile('state/args.json',JSON.stringify(process.argv.slice(2)));");
   await save(example, null);
   await writeFile(path.join(root, 'package.json'), '{}');
-  const response = await api('setup', {method: 'POST', headers: {'content-type': 'application/json'}, body: '{}'});
+  assert.equal((await start()).status, 200);
+  assert.deepEqual(JSON.parse(await readFile(path.join(root, 'state', 'args.json'), 'utf8')), ['setup']);
+
+  await rm(path.join(root, 'state', 'args.json'));
+  const elsewhere = path.join(root, 'state', 'elsewhere');
+  await mkdir(elsewhere);
+  await symlink(elsewhere, path.join(root, '.remotion'), 'junction');
+  const response = await start();
   assert.equal(response.status, 400);
-  assert.match((await response.json()).error, /package.json/);
+  assert.match((await response.json()).error, /متصفح الرندر/);
+  await assert.rejects(readFile(path.join(root, 'state', 'args.json')), {code: 'ENOENT'});
 });
 
 test('setup runs again when an older studio left it done with a step missing', async t => {

@@ -86,6 +86,7 @@ export function probeWhisperRuntime({ executable, binaryFiles }, run = { execFil
   catch (error) { throw isMissingRuntimeDll(error) ? new Error(MISSING_VC_RUNTIME) : error; }
   const helpResult = run.spawnSync(executable, ['--help'], opts);
   if (isMissingRuntimeDll(helpResult)) throw new Error(MISSING_VC_RUNTIME);
+  if (helpResult.error) throw helpResult.error;
   if (helpResult.status !== 0) throw new Error(`whisper --help failed: ${helpResult.stderr}`);
   const help = helpResult.stdout + helpResult.stderr;
   if (!help.includes('--output-json-full') || !help.includes('--dtw')) throw new Error('Installed CLI lacks full JSON or DTW timing support.');

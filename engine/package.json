@@ -1,6 +1,6 @@
 {
   "name": "@reel-studio/engine-runtime",
-  "version": "1.5.0",
+  "version": "1.6.0",
   "description": "Curated Reel Studio Remotion runtime",
   "repository": {
     "type": "git",
@@ -17,6 +17,7 @@
     "@remotion/effects": "4.0.521",
     "@remotion/fonts": "4.0.521",
     "@remotion/google-fonts": "4.0.521",
+    "@remotion/gsap": "4.0.521",
     "@remotion/install-whisper-cpp": "4.0.521",
     "@remotion/layout-utils": "4.0.521",
     "@remotion/lottie": "4.0.521",
@@ -30,6 +31,7 @@
     "@remotion/tailwind-v4": "4.0.521",
     "@remotion/transitions": "4.0.521",
     "@remotion/zod-types": "4.0.521",
+    "gsap": "3.15.1",
     "lottie-web": "^5.13.0",
     "lucide-react": "1.48.0",
     "react": "19.2.8",

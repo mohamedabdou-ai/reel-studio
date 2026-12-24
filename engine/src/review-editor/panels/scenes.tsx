@@ -1,13 +1,15 @@
-import React, { memo, useCallback, useEffect, useState } from "react";
+import React, { memo, useCallback, useEffect, useMemo, useState } from "react";
 import type { EditScene } from "../../prepared-edit/schema.ts";
 import { sampleNumberPaths } from "../../prepared-edit/sample-numbers.ts";
-import type { PanelProps } from "../panels.ts";
+import { openPanel, type PanelProps } from "../panels.ts";
+import { targetsOf } from "../library/target.ts";
 import * as ops from "../ops/index.ts";
 import { formatTimecode } from "../time.ts";
 import { issuesAt } from "../validate.ts";
 import type { Issue, Selection } from "../types.ts";
 import { Badge, Empty, NoticeBar, NumInput, Section, hueOf, memoWithoutPlayhead, runOp, useNotice, usePlayheadGetter, useRunner } from "./kit.tsx";
 import { SCENES_TEXT, familyLabel } from "./family-labels.ts";
+import { LIBRARY_TEXT } from "./library-text.ts";
 import { SchemaForm } from "./schema-form.tsx";
 import { SceneCameraRow } from "./scene-camera.tsx";
 import type { ApplyFn } from "../store.ts";
@@ -34,9 +36,11 @@ type CardProps = {
   select: (s: Selection) => void;
   toggle: (id: string) => void;
   getPlayhead: () => number;
+  /** Whether the library has other shapes for this scene. */
+  swap: boolean;
 };
 
-const SceneCard = memo(function SceneCard({ scene, index, open, selected, fps, issues, assets, clips, apply, run, seek, select, toggle, getPlayhead }: CardProps) {
+const SceneCard = memo(function SceneCard({ scene, index, open, selected, fps, issues, assets, clips, apply, run, seek, select, toggle, getPlayhead, swap }: CardProps) {
   const [armed, setArmed] = useState(false);
   const end = scene.fromFrame + scene.durationInFrames;
   const demo = ops.sceneDemoFields(scene);
@@ -86,6 +90,7 @@ const SceneCard = memo(function SceneCard({ scene, index, open, selected, fps, i
               </select>
             </label>
             <span className="sp-spacer" />
+            {swap ? <button type="button" title={LIBRARY_TEXT.swapTitle} onClick={() => { select({ kind: "scene", id }); openPanel("library"); }}>{LIBRARY_TEXT.swap}</button> : null}
             <button type="button" title="انسخ المشهد في أول مساحة فاضية" onClick={() => { const r = run(`نسخ المشهد ${id}`, (m) => ops.duplicateScene(m, id), { coalesce: false }); if (r.ok) { select({ kind: "scene", id: r.id }); seek(r.manifest.scenes[r.index].fromFrame); } }}>انسخ</button>
             {armed ? (
               <>
@@ -129,6 +134,7 @@ const ScenesPanelBody: React.FC<PanelProps> = ({ manifest, apply, seek, selectio
   const [pickedClip, setPickedClip] = useState<string>("");
   const clip = clips.find((item) => item.id === pickedClip) ?? clips[0];
   const brollRefused = ops.brollRefusal(manifest);
+  const swappable = useMemo(() => new Set(targetsOf(manifest).flatMap((target) => (target.kind === "scene" ? [target.id] : []))), [manifest]);
 
 
   useEffect(() => {
@@ -190,7 +196,7 @@ const ScenesPanelBody: React.FC<PanelProps> = ({ manifest, apply, seek, selectio
           <SceneCard
             key={scene.id} scene={scene} index={index} open={open === scene.id} selected={selectedId === scene.id} fps={fps}
             issues={issuesAt(issues, `scenes.${index}`)} assets={project.staticFiles} clips={clips} apply={apply} run={run}
-            seek={seek} select={select} toggle={toggle} getPlayhead={getPlayhead}
+            seek={seek} select={select} toggle={toggle} getPlayhead={getPlayhead} swap={swappable.has(scene.id)}
           />
         ))}
       </Section>

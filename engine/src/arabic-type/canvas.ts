@@ -1,6 +1,6 @@
 import {fontsReady,LOADED_FAMILIES} from '../core/fonts';
 import {awaitTypeFont} from './font-ready';
-import {rasterLine,segmentBlobs,type Blob} from '../arabic/index.ts';
+import {directionOf,namesIn,rasterLine,segmentBlobs,type Blob} from '../arabic/index.ts';
 import React,{useEffect,useLayoutEffect,useRef,useState} from 'react';
 import {continueRender,delayRender,cancelRender} from 'remotion';
 import {useProbe} from '../core/safe';
@@ -37,13 +37,21 @@ export function fit(ctx:CanvasRenderingContext2D,text:string,font:string,start=6
   return size;
 }
 export function text(ctx:CanvasRenderingContext2D,value:string,x:number,y:number,font:string,size:number,color:string,stroke=false):void {
-  ctx.font=fontAt(font,size);ctx.direction='rtl';ctx.textAlign='center';ctx.textBaseline='alphabetic';
+  ctx.font=fontAt(font,size);ctx.direction=directionOf(value);ctx.textAlign='center';ctx.textBaseline='alphabetic';
   if(stroke){ctx.strokeStyle=color;ctx.lineWidth=.75;ctx.strokeText(value,x,y);}else{ctx.fillStyle=color;ctx.fillText(value,x,y);}
 }
+/** The words from the right, as the browser sets the whole line: English words that follow one another keep their own order. */
+const fromRight=(words:string[]):number[]=>{
+  const order=words.map((_,i)=>i);if(directionOf(words.join(' '))==='ltr')return order.reverse();
+  for(const [first,last] of namesIn(words))order.splice(first,last-first+1,...order.slice(first,last+1).reverse());
+  return order;
+};
+/** The place of each word, told in the order they are read. */
 export function layout(ctx:CanvasRenderingContext2D,words:string[],cx=135){
-  const space=ctx.measureText(' ').width,widths=words.map(w=>ctx.measureText(w).width);
+  const space=ctx.measureText(' ').width,widths=words.map(w=>ctx.measureText(w).width),boxes:{word:string;left:number;right:number;center:number;width:number}[]=[];
   let x=cx+(widths.reduce((a,b)=>a+b,0)+space*(words.length-1))/2;
-  return words.map((word,i)=>{const right=x;x-=widths[i];const box={word,left:x,right,center:(x+right)/2,width:widths[i]};x-=space;return box;});
+  for(const i of fromRight(words)){const right=x;x-=widths[i];boxes[i]={word:words[i],left:x,right,center:(x+right)/2,width:widths[i]};x-=space;}
+  return boxes;
 }
 export interface Raster {canvas:HTMLCanvasElement;ctx:CanvasRenderingContext2D;width:number;height:number;baseline:number;size:number;k:number}
 const rasters=new Map<string,Raster>();

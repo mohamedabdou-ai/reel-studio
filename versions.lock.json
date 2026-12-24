@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "edition": "4.1.2",
-  "engine": "1.5.0",
+  "edition": "4.2.0",
+  "engine": "1.6.0",
   "node": {
     "version": "22.20.0",
     "url": "https://nodejs.org/dist/v22.20.0/node-v22.20.0-win-x64.zip",
@@ -905,6 +905,11 @@
       "name": "Remotion (installed into engine/node_modules by npm ci)",
       "license": "Remotion License: free for individuals, non-profits and companies with up to 3 employees; larger companies need a Remotion company license",
       "homepage": "https://www.remotion.dev/license"
+    },
+    {
+      "name": "GSAP (gsap, installed into engine/node_modules by npm ci)",
+      "license": "GSAP Standard \"no charge\" License, GSAP's own terms rather than an open-source license: free for commercial use, with limits on no-code animation builders that compete with Webflow",
+      "homepage": "https://gsap.com/standard-license"
     },
     {
       "name": "MediaPipe Tasks Vision (@mediapipe/tasks-vision)",

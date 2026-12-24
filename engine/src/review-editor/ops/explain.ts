@@ -1,4 +1,5 @@
 import type { Issue } from "../types.ts";
+import { secondsText } from "./util.ts";
 
 const TIMING_LABEL: Record<string, string> = {
   swap: "لحظة الـ swap",
@@ -47,6 +48,7 @@ const RULES: [RegExp, (m: RegExpExecArray) => string][] = [
 
   [/^kashida-stretch stretches one word/, () => "حركة الكشيدة تمدّ كلمة واحدة فقط، وهذا النص فيه أكثر من كلمة. اكتب كلمة واحدة، أو اختر حركة أخرى للجملة."],
   [/^kashida-stretch finds no place to stretch "(.*)": it needs/, (m) => `حركة الكشيدة لا تجد مكانًا للمدّ في «${m[1]}». تحتاج كلمة عربية من ثلاثة حروف أو أكثر فيها حرفان متصلان يمكن مدّ الوصلة بينهما، مثل «جميل». اختر كلمة أخرى، أو حركة أخرى.`],
+  [/^(.+?): (\S+) intro needs at least (\d+) frames at ([\d.]+) fps$/, (m) => `المشهد "${m[1]}": حركة الكتابة هذه تحتاج ${secondsText(Number(m[3]), Number(m[4]))} على الأقل. أطِل المشهد، أو اكتب كلمة أقصر، أو اختر حركة أخرى.`],
 
   [/^Caption emphasis names word (\d+)/, (m) => `الـ emphasis بيشاور على كلمة #${Number(m[1]) + 1} مش موجودة.`],
   [/^Caption emphasis must be strictly ordered/, () => "الـ emphasis لازم يبقى مترتب بالكلمات، ونوع واحد لكل كلمة."],

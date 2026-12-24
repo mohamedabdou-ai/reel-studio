@@ -33,8 +33,9 @@ const panelsPlugin = {
   },
 };
 
+// The page itself is the bare English page an export is drawn on, because text is measured in nodes put straight on the body. The editor speaks Arabic inside its root.
 export const indexHtml = ({ title = 'Review Editor' } = {}) => `<!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -43,7 +44,7 @@ export const indexHtml = ({ title = 'Review Editor' } = {}) => `<!doctype html>
 <link rel="stylesheet" href="/app.css">
 </head>
 <body>
-<div id="root"></div>
+<div id="root" lang="ar" dir="rtl"></div>
 <script type="module" src="/app.js"></script>
 </body>
 </html>
@@ -80,7 +81,8 @@ export async function buildReviewApp({ dev = false, edit } = {}) {
     define: { 'process.env.NODE_ENV': dev ? '"development"' : '"production"' },
     sourcemap: dev ? 'inline' : false,
     minify: false,
-    legalComments: 'none',
+    // Third-party licence notices stay in the app, gathered at the end of the file.
+    legalComments: 'eof',
     logLevel: 'silent',
     metafile: true,
   });
@@ -92,6 +94,9 @@ export async function buildReviewApp({ dev = false, edit } = {}) {
     bytes += out.contents.byteLength;
   }
   if (!files.has('/app.js')) throw new Error('review-editor build produced no app.js');
+  // Everything the editor styles is one cascade layer, so the film steps out of all of it at once (`revert-layer` in app.css).
+  const css = files.get('/app.css');
+  if (css) css.contents = Buffer.from(`@layer editor {\n${css.contents}\n}\n`);
   files.set('/index.html', { contents: Buffer.from(indexHtml()), type: 'text/html; charset=utf-8' });
   return {
     projectSceneHash:sceneBuild?.hash??null,

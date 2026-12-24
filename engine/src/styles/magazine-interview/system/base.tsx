@@ -114,7 +114,8 @@ export const planHeadline = (title: string, o: {drop?: boolean; max: number; min
   let best: HPlan | null = null;
   for (let s = o.max; s >= o.min && !best; s -= 2) {
     const D = dropWord ? Math.round(s * 1.75) : 0;
-    const dw = dropWord ? wid(dropWord, D, DROP_WEIGHT, font) : 0;
+    const dw = dropWord ? wid(dropWord, D, displayWeight(font,AR,DROP_WEIGHT), font) : 0;
+    if (dw > width) continue;
     const first = dropWord ? width - dw - 40 : width;
     const thin = wrapWords(thinW, s, thinWeight, first, width, font);
     if(thin.lines.some(l=>!l.includes(' ') && Array.from(l).length<=3))continue;

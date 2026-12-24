@@ -37,6 +37,8 @@ export type PanelDef = {
 
 
   onDelete?: (ctx: DeleteContext) => boolean;
+  /** "strip": while this tab is open the timeline keeps only its ruler, cuts and scenes, and the tab gets the height. */
+  timeline?: "strip";
 };
 
 const panels = new Map<string, PanelDef>();
@@ -63,6 +65,16 @@ export function registerPanel(def: PanelDef): () => void {
 
 export const getPanels = (): readonly PanelDef[] => sorted;
 
+let openId = "";
+/** The tab on screen. One place knows it, so a button in one tab can open another. */
+export const openPanelId = (): string => openId;
+export function openPanel(id: string): void {
+  if (id === openId) return;
+  openId = id;
+  for (const l of [...listeners]) l();
+}
+export const panelOnScreen = (list: readonly PanelDef[], id: string): PanelDef | undefined => list.find((panel) => panel.id === id) ?? list[0];
+
 
 export function runPanelDelete(ctx: DeleteContext): boolean {
   for (const panel of sorted) {
@@ -82,3 +94,4 @@ const subscribe = (listener: () => void) => {
 
 
 export const usePanels = (): readonly PanelDef[] => useSyncExternalStore(subscribe, getPanels, getPanels);
+export const useOpenPanel = (): string => useSyncExternalStore(subscribe, openPanelId, openPanelId);

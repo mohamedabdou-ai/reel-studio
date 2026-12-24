@@ -1,5 +1,3 @@
-import {RECEIPTS_FAMILIES} from '../../engine/src/styles/calligraphic-receipts/scenes/schema.ts';
-import {MAGAZINE_FAMILIES} from '../../engine/src/styles/magazine-interview/scenes/schema.ts';
 import {arabicTypeSceneVariants} from '../../engine/src/arabic-type/schema.ts';
 import {figuresSceneVariants} from '../../engine/src/creative-kit/figures/schema.ts';
 import {chatThreadSceneVariants} from '../../engine/src/creative-kit/chat-thread/schema.ts';
@@ -23,7 +21,6 @@ import {inspectEditSource, importEditCaptions, loadEditProject} from './edit-pro
 import {prepareEditProject} from './prepare-report.mjs';
 import {attachPreparedMouth} from './mouth-table.mjs';
 import {CARTOON_FAMILIES, CARTOON_SOURCE_KIND} from '../../engine/src/styles/cartoon/scenes/math.ts';
-import {DOCUMENTARY_FAMILIES} from '../../engine/src/styles/documentary/scenes/schema.ts';
 import {LAYERED_FAMILIES} from '../../engine/src/styles/layered-speaker/scenes/math.ts';
 // A cartoon or a screen-recording source has no presenter on screen: the manifest says presenter false and delivery exempts the motion check.
 const SOURCE_KINDS=['presenter','screen',CARTOON_SOURCE_KIND];
@@ -49,8 +46,7 @@ import {undrawnScenes} from '../../engine/src/styles/design-coverage.ts';
 const EMPHASIS_DEFAULTS = Object.freeze({holdSec: 1.5});
 import {emphasisPunch, composeTrack, toManifestKeys, PUNCH_KINDS, PUNCH_CAPS} from '../../engine/src/core/camera.ts';
 import {SAMPLE_NUMBER, manifestSampleNumbers} from '../../engine/src/prepared-edit/sample-numbers.ts';
-import {sceneDemoFields} from '../../engine/src/review-editor/ops/demo.ts';
-import {isKitFamily} from '../../engine/src/review-editor/ops/templates.ts';
+import {deliverySampleFields} from '../../engine/src/review-editor/ops/demo.ts';
 import {isBrollScene} from '../../engine/src/prepared-edit/broll.ts';
 import {checkArabic,installedFonts,arabicFailureMessage} from './arabic-check.mjs';
 
@@ -351,10 +347,9 @@ export function assertNoSampleNumbers(manifest) {
 }
 
 // A kit template carries placeholder words (such as "write the title" in Arabic) until the creator writes the real ones; they must never reach a delivered video.
-// The editor flags the same fields (engine/src/review-editor/validate.ts) through the same detection, sceneDemoFields.
+// The editor asks the same question (engine/src/review-editor/validate.ts): deliverySampleFields knows which families count and finds the library's own lines in every family.
 export function assertNoSampleText(manifest) {
-  // Kit templates, cartoon and documentary templates and the layered-speaker starter carry placeholder copy that must never reach delivery unchanged.
-  const hits=manifest.scenes.filter(scene=>isKitFamily(scene.family) || CARTOON_FAMILIES.includes(scene.family) || DOCUMENTARY_FAMILIES.includes(scene.family) || RECEIPTS_FAMILIES.includes(scene.family) || MAGAZINE_FAMILIES.includes(scene.family) || LAYERED_FAMILIES.includes(scene.family)).map(scene=>({id:scene.id,fields:sceneDemoFields(scene)})).filter(hit=>hit.fields.length);
+  const hits=manifest.scenes.map(scene=>({id:scene.id,fields:deliverySampleFields(scene)})).filter(hit=>hit.fields.length);
   if(hits.length) throw new Error(`Delivery sample text: ${hits.map(hit=>`scene ${hit.id} still holds the template words at ${hit.fields.map(field=>`data.${field}`).join(', ')}`).join('; ')}. Write the real words in those fields before delivery.`);
 }
 

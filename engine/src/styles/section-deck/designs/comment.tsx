@@ -28,7 +28,7 @@ export const Comment: React.FC<FamilyDesignProps> = ({scene, sectionIndex}) => {
     <div style={{position: 'absolute', top: 1010, [copy.side]: W - X1, width: CW, display: 'flex', gap: 20, alignItems: 'flex-start', direction: copy.dir,
       opacity: ramp(f, 48, 14), transform: `translateY(${(1 - ramp(f, 48, 18)) * 24}px)`}}>
       <svg width="64" height="64" viewBox="0 0 100 100" style={{flex: 'none', marginTop: 8, ...(copy.ar ? {} : {transform:'scaleX(-1)'})}}><path d="M80 50 L24 50 M44 28 L22 50 L44 72" fill="none" stroke={P.accent} strokeWidth="10" strokeLinecap="round" strokeLinejoin="round"/></svg>
-      <MaskLines copy={copy} text={d.promise} top={0} width={CW - 90} size={58} min={42} lines={2} weight={700} at={48} right={0}/>
+      <MaskLines copy={copy} text={d.promise} top={0} width={CW - 90} size={58} min={42} lines={2} weight={700} at={48} right={64 + 20}/>
     </div>
   </AbsoluteFill>;
 };

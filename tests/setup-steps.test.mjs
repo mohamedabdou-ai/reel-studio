@@ -1,11 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import {createHash} from 'node:crypto';
 import {promises as fs} from 'node:fs';
 import path from 'node:path';
 import {ROOT} from '../scripts/lib/project-paths.mjs';
-import {BROWSER_RETRY_DELAYS_MS, PACKAGES_TIMEOUT_MS, platformProblem, runProcess, setupSteps} from '../scripts/lib/studio-setup.mjs';
+import {BROWSER_RETRY_DELAYS_MS, PACKAGES_TIMEOUT_MS, browserHomeProblem, platformProblem, runProcess, runSetup, setupSteps} from '../scripts/lib/studio-setup.mjs';
 import {npmCliBeside, resolveNpmCommand} from '../scripts/lib/npm-command.mjs';
 import {classifySetupError} from '../scripts/lib/setup-failure.mjs';
+import {quickChecks} from '../scripts/lib/studio-doctor.mjs';
+import {EDITOR_PACKAGES} from '../scripts/lib/engine-dependencies.mjs';
 
 const lock = JSON.parse(await fs.readFile(path.join(ROOT, 'versions.lock.json'), 'utf8'));
 const roomy = {statfs: async () => ({bavail: 1e7, bsize: 4096})};
@@ -40,6 +44,38 @@ test('packages run npm ci with network retries and once more from the cache afte
   assert.ok(!calls[0].args.includes('--prefer-offline'));
   assert.ok(calls[1].args.includes('--prefer-offline'));
   assert.equal(calls[0].options.timeoutMs, PACKAGES_TIMEOUT_MS);
+});
+
+test('npm waits for a locked file and succeeds on the second cached retry', async t => {
+  const root = await sandbox(t), events = [];
+  let attempts = 0;
+  const run = async (_command, args, {cwd}) => {
+    events.push(args.includes('--prefer-offline') ? 'cached' : 'ci');
+    if (++attempts <= 2) throw failWith('npm error code EBUSY\nnpm error syscall unlink');
+    await fs.writeFile(path.join(cwd, 'package.json'), '{}');
+    for (const name of EDITOR_PACKAGES) {
+      const dir = path.join(cwd, 'node_modules', name);
+      await fs.mkdir(dir, {recursive: true});
+      await fs.writeFile(path.join(dir, 'package.json'), JSON.stringify({name, main: 'index.js'}));
+      await fs.writeFile(path.join(dir, 'index.js'), '');
+    }
+    await fs.writeFile(path.join(cwd, 'node_modules/.package-lock.json'), '{}');
+  };
+  const packages = stepOf(root, 'packages', {run, sleep: async ms => events.push(ms), ...roomy});
+  await packages.run(() => {});
+  assert.deepEqual(events, ['ci', 3000, 'cached', 10000, 'cached']);
+  assert.equal(await packages.verify(), true);
+});
+
+test('persistent npm locks have a retry limit and a different fatal error stops immediately', async t => {
+  const root = await sandbox(t);
+  for (const [lastCode, expected] of [['EPERM', 3], ['ENOSPC', 2]]) {
+    let calls = 0;
+    const run = async () => { throw failWith('npm error code ' + (++calls === 1 ? 'EPERM' : lastCode)); };
+    await assert.rejects(stepOf(root, 'packages', {run, sleep: async () => {}, ...roomy}).run(() => {}),
+      error => error.outputTail === 'npm error code ' + lastCode);
+    assert.equal(calls, expected);
+  }
 });
 
 test('npm is taken from the running Node, then from the portable Node, and is never guessed', () => {
@@ -83,6 +119,112 @@ test('packages do not rerun after a full disk and refuse to start without space'
   assert.equal(calls, 0, 'nothing is downloaded when the disk is short');
 });
 
+const digest = data => createHash('sha256').update(data).digest('hex');
+const browserPin = {...lock.browser, exeSha256: digest('test browser')};
+const offlineBrowser = root => setupSteps(root, {browser: browserPin}, {
+  ...cramped, run: async () => assert.fail('no download'), sleep: async () => {},
+}).find(step => step.id === 'browser');
+
+async function seedBrowser(home) {
+  const exe = path.join(home, browserPin.exe);
+  await fs.mkdir(path.dirname(exe), {recursive: true});
+  await fs.writeFile(exe, 'test browser');
+  await fs.writeFile(path.join(home, 'chrome-headless-shell/VERSION'), browserPin.version);
+}
+
+// Use the installed renderer's own lookup without launching Chrome or calling its downloader.
+function rendererCache(cwd) {
+  const resolver = path.join(ROOT, 'engine/node_modules/@remotion/renderer/dist/browser/get-download-destination.js');
+  const home = execFileSync(process.execPath, ['-e', 'process.stdout.write(require(process.argv[1]).getDownloadsCacheDir())', resolver],
+    {cwd, encoding: 'utf8', windowsHide: true});
+  assert.equal(path.relative(cwd, home), path.join('node_modules', '.remotion'));
+  return home;
+}
+
+for (const cached of [false, true]) {
+  test('under an ancestor package.json, Remotion and doctor find the ' + (cached ? 'reused' : 'new') + ' browser', async t => {
+    const parent = await sandbox(t), root = path.join(parent, 'studio'), engine = path.join(root, 'engine');
+    await fs.writeFile(path.join(parent, 'package.json'), '{"name":"unrelated"}');
+    await fs.mkdir(engine, {recursive: true});
+    await fs.writeFile(path.join(engine, 'package.json'), '{}');
+    if (cached) await seedBrowser(path.join(root, '.remotion'));
+    const run = async (_command, _args, {cwd}) => {
+      assert.equal(cwd, engine);
+      await seedBrowser(rendererCache(cwd));
+    };
+    const browser = cached ? offlineBrowser(root) : setupSteps(root, {browser: browserPin}, {...roomy, run, sleep: async () => {}}).find(s => s.id === 'browser');
+    assert.equal(browserHomeProblem(root), null, 'the settings screen must allow setup to start');
+    const state = await runSetup({steps: [browser], state: {}, save: async () => {}});
+    assert.equal(state.status, 'done', state.error);
+    for (const cwd of [root, engine]) {
+      const home = rendererCache(cwd);
+      assert.equal(await fs.readFile(path.join(home, browserPin.exe), 'utf8'), 'test browser');
+      assert.equal(await fs.readFile(path.join(home, 'chrome-headless-shell/VERSION'), 'utf8'), browserPin.version);
+    }
+    const {checks} = await quickChecks(root, {lock, gitExe: null, readProfile: async () => ({}), runsTool: () => false});
+    assert.equal(checks.location.ok, true);
+    assert.equal(checks.browser.ok, true);
+    assert.equal(await fs.readFile(path.join(parent, 'package.json'), 'utf8'), '{"name":"unrelated"}');
+    assert.deepEqual((await fs.readdir(parent)).sort(), ['engine', 'package.json', 'studio']);
+  });
+}
+
+test('a studio package.json is preserved and a missing root browser link invalidates a completed step', async t => {
+  const root = await sandbox(t);
+  await fs.writeFile(path.join(root, 'package.json'), '{"private":true,"name":"mine"}');
+  await seedBrowser(path.join(root, 'engine/node_modules/.remotion'));
+  await seedBrowser(path.join(root, '.remotion'));
+  const browser = offlineBrowser(root);
+  assert.equal(await browser.verify(), false);
+  await browser.run(() => {});
+  assert.equal(await browser.verify(), true);
+  assert.equal(await fs.readFile(path.join(root, 'package.json'), 'utf8'), '{"private":true,"name":"mine"}');
+  assert.equal(await fs.readFile(path.join(root, 'node_modules/.remotion', browserPin.exe), 'utf8'), 'test browser');
+});
+
+test('the only remaining studio cache restores both older locations without downloading', async t => {
+  const root = await sandbox(t);
+  await fs.writeFile(path.join(root, 'package.json'), '{}');
+  await seedBrowser(path.join(root, 'node_modules/.remotion'));
+  const browser = offlineBrowser(root);
+  await browser.run(() => {});
+  assert.equal(await browser.verify(), true);
+  for (const home of ['.remotion', 'engine/node_modules/.remotion']) {
+    assert.equal(await fs.readFile(path.join(root, home, browserPin.exe), 'utf8'), 'test browser');
+  }
+});
+
+test('a pinned executable with missing or stale VERSION markers is repaired before Remotion can redownload it', async t => {
+  const root = await sandbox(t);
+  await fs.writeFile(path.join(root, 'package.json'), '{}');
+  const homes = ['engine/node_modules/.remotion', '.remotion', 'node_modules/.remotion'];
+  for (const home of homes) await seedBrowser(path.join(root, home));
+  const marker = home => path.join(root, home, 'chrome-headless-shell/VERSION');
+  await fs.writeFile(marker(homes[0]), 'old');
+  await fs.unlink(marker(homes[2]));
+  const browser = offlineBrowser(root);
+  assert.equal(await browser.verify(), false);
+  await browser.run(() => {});
+  for (const home of homes) assert.equal(await fs.readFile(marker(home), 'utf8'), browserPin.version);
+  assert.equal(await browser.verify(), true);
+});
+
+for (const relative of ['node_modules', 'engine/node_modules/.remotion/chrome-headless-shell']) {
+  test('browser setup refuses to write through a junction at ' + relative, async t => {
+    const parent = await sandbox(t), root = path.join(parent, 'studio');
+    await fs.mkdir(root);
+    await fs.writeFile(path.join(parent, 'package.json'), '{}');
+    const junction = path.join(root, relative), outside = path.join(parent, 'engine');
+    await fs.mkdir(path.dirname(junction), {recursive: true});
+    await fs.symlink(outside, junction, process.platform === 'win32' ? 'junction' : 'dir');
+    try {
+      const browser = offlineBrowser(root);
+      await assert.rejects(browser.run(() => {}), {reason: 'path'});
+      assert.deepEqual(await fs.readdir(outside), []);
+    } finally { await fs.unlink(junction); }
+  });
+}
+
 test('the browser download is retried three times before setup gives up', async t => {
   const root = await sandbox(t), waits = [];
   let calls = 0;
@@ -95,6 +237,41 @@ test('the browser download is retried three times before setup gives up', async 
 test('a browser that downloads but does not match its pin is a hash failure', async t => {
   const root = await sandbox(t);
   await assert.rejects(stepOf(root, 'browser', {run: async () => {}, sleep: async () => {}, ...roomy}).run(() => {}), error => error.reason === 'hash');
+});
+
+const fontBytes = Buffer.from('wOF2\nbinary\0data');
+const font = {...lock.fonts[0], sha256: digest(fontBytes), bytes: fontBytes.length};
+const fontStep = root => setupSteps(root, {fonts: [font]}).find(step => step.id === 'fonts');
+
+for (const [kind, bad] of [['proxy page', '<html>blocked</html>'], ['short response', fontBytes.subarray(0, 5)], ['CRLF rewrite', 'wOF2\r\nbinary\0data']]) {
+  test('a font replaced by a ' + kind + ' gets one fresh request and only verified bytes are installed', async t => {
+    const root = await sandbox(t), requests = [];
+    t.mock.method(globalThis, 'fetch', async (url, options) => {
+      assert.equal(url, font.url);
+      requests.push(new Headers(options.headers));
+      return new Response(requests.length === 1 ? bad : fontBytes);
+    });
+    const fonts = fontStep(root);
+    await fonts.run(() => {});
+    assert.equal(await fonts.verify(), true);
+    assert.equal(requests.length, 2);
+    assert.equal(requests[1].has('range'), false);
+    assert.equal(requests[1].get('cache-control'), 'no-cache');
+    await fonts.run(() => {});
+    assert.equal(requests.length, 2, 'a verified font is reused');
+  });
+}
+
+test('a second bad font fails closed and an unavailable font is not retried', async t => {
+  for (const [status, reason, expected] of [[200, 'hash', 2], [404, 'unavailable', 1]]) {
+    const root = await sandbox(t);
+    let requests = 0;
+    const fetch = t.mock.method(globalThis, 'fetch', async () => { requests++; return new Response('bad', {status}); });
+    await assert.rejects(fontStep(root).run(() => {}), {reason});
+    assert.equal(requests, expected);
+    assert.deepEqual(await fs.readdir(path.join(root, 'engine/public/fonts')), []);
+    fetch.mock.restore();
+  }
 });
 
 test('ffmpeg installs in-process with the lock pins after the space check', async t => {

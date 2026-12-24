@@ -1,6 +1,8 @@
 import React from 'react';
 import {Img,staticFile} from 'remotion';
-import {clamp01,EASE,useClock,useEnterF} from '../../core/motion';
+import {contrastRatio} from '../../core/chapters';
+import {clamp01,EASE,mixHex,useClock,useEnterF} from '../../core/motion';
+import {accentWords} from '../accent-words';
 import {cardLabel} from '../labels';
 import {useDigits} from '../digits';
 import {displayDigitList,displayDigits} from '../../core/digits.ts';
@@ -36,7 +38,7 @@ const TokenLens:React.FC<Common&{data:Data<'token-lens'>}>=({data,theme,g,motion
   return <>
     {data.groups.map((group,index)=><At key={index} at={group.atFrame} motion={motion}>
       <SceneCard theme={theme} motion={motion} order={index+2} top={g.bodyTop+index*groupH} width={contentW} height={groupH-12}>
-        <div style={{position:'absolute',left:16,top:10}}><FitText text={group.label} theme={theme} width={contentW-32} height={28} size={23} min={16} lines={1} color={index%2?theme.bad:theme.accent} role="label"/></div>
+        <div style={{position:'absolute',left:16,top:10}}><FitText text={group.label} theme={theme} width={contentW-32} height={28} size={23} min={16} lines={1} color={index%2?theme.bad:accentWords(theme,theme.card)} role="label"/></div>
         {group.tokens.map((piece,i)=>{
           const selected=index===data.lens.groupIndex&&i===data.lens.tokenIndex&&frame>=data.lens.atFrame;
           return <div key={i} style={{position:'absolute',left:16+(i%columns)*(chipW+gap),top:45+Math.floor(i/columns)*38,width:chipW,height:32,borderRadius:9,border:`1px solid ${selected?theme.accent:theme.border}`,background:selected?theme.accent:theme.background,display:'flex',alignItems:'center',justifyContent:'center'}}>
@@ -47,7 +49,7 @@ const TokenLens:React.FC<Common&{data:Data<'token-lens'>}>=({data,theme,g,motion
     </At>)}
     <At at={data.lens.atFrame} motion={motion} style={{position:'absolute',left:contentW+16,top:g.bodyTop+Math.max(35,(g.bodyHeight-65-lensW)/2),width:lensW,height:lensW}}>
       <div style={{width:lensW,height:lensW,borderRadius:'50%',border:`4px solid ${theme.accent}`,background:theme.card,boxShadow:`inset 3px 3px 0 #FFFFFF66, inset -5px -5px 0 ${theme.border}`,display:'flex',alignItems:'center',justifyContent:'center'}}>
-        <FitText text={token} theme={theme} width={lensW-32} height={86} size={58} min={24} lines={1} align="center" color={theme.accent}/>
+        <FitText text={token} theme={theme} width={lensW-32} height={86} size={58} min={24} lines={1} align="center" color={accentWords(theme,theme.card)}/>
       </div>
       <div aria-hidden="true" style={{position:'absolute',right:5,bottom:-31,width:12,height:44,borderRadius:9,background:theme.accent,transform:'rotate(-36deg)',transformOrigin:'50% 0'}}/>
     </At>
@@ -61,7 +63,7 @@ const MeterReceipt:React.FC<Common&{data:Data<'meter-receipt'>}>=({data,theme,g,
   return <>
     {data.rows.map((row,index)=>{
       const progress=EASE.land(clamp01((frame-row.atFrame)/18));
-      const ink=index?theme.good:theme.accent;
+      const ink=index?theme.good:accentWords(theme,theme.card);
       return <At key={index} at={row.atFrame} motion={motion}>
         <SceneCard theme={theme} motion={motion} order={index+2} top={g.bodyTop+index*rowH} width={g.width} height={rowH-18}>
           <div style={{position:'absolute',left:24,top:20}}><FitText text={row.label} theme={theme} width={g.width*.52} height={48} size={32} min={18} lines={1}/></div>
@@ -76,11 +78,13 @@ const MeterReceipt:React.FC<Common&{data:Data<'meter-receipt'>}>=({data,theme,g,
   </>;
 };
 
+/** The pale end of a ticket, no paler than the words on it can bear. */
+const ticketEnd=(accent:string,ink:string)=>['#FFE4A3',mixHex(accent,'#FFE4A3',.5),mixHex(accent,'#FFE4A3',.25)].find(end=>contrastRatio(ink,end)>=2.5)??accent;
 const TicketOffer:React.FC<Common&{data:Data<'ticket-offer'>}>=({data,theme,g,motion})=>{
   const ticketH=Math.min(340,g.bodyHeight-75),stubW=Math.round(g.width*.22),mainW=g.width-stubW;
   return <>
     <At at={data.ticket.atFrame} motion={motion}>
-      <div style={{position:'absolute',left:0,top:g.bodyTop,width:g.width,height:ticketH,borderRadius:18,background:`linear-gradient(115deg,${theme.accent},#FFE4A3)`,color:theme.onAccent??theme.background,boxShadow:'0 13px 28px #00000030',overflow:'hidden'}}>
+      <div style={{position:'absolute',left:0,top:g.bodyTop,width:g.width,height:ticketH,borderRadius:18,background:`linear-gradient(115deg,${theme.accent},${ticketEnd(theme.accent,theme.onAccent??theme.background)})`,color:theme.onAccent??theme.background,boxShadow:'0 13px 28px #00000030',overflow:'hidden'}}>
         <div style={{position:'absolute',left:mainW,top:0,width:stubW,height:ticketH,background:theme.bad,borderLeft:`3px dashed ${theme.onAccent??theme.background}`}}>
           <div style={{position:'absolute',left:20,top:ticketH*.4,width:stubW-40,borderTop:`2px solid ${theme.background}`,borderBottom:`2px solid ${theme.background}`,padding:'10px 0'}}><FitText text={data.ticket.label} theme={theme} width={stubW-40} height={80} size={26} min={16} lines={2} role="label" align="center" color={theme.background}/></div>
         </div>
@@ -100,12 +104,12 @@ const CommentStack:React.FC<Common&{data:Data<'comment-stack'>}>=({data,theme,g,
     {data.comments.map((comment,index)=><At key={index} at={comment.atFrame} motion={motion}>
       <SceneCard theme={theme} motion={motion} order={index+2} top={g.bodyTop+index*cardH} width={g.width} height={cardH-12}>
         <div style={{position:'absolute',left:18,top:12,width:42,height:42,borderRadius:'50%',background:theme.accent,display:'flex',alignItems:'center',justifyContent:'center',fontFamily:digits==='arabic-indic'?theme.ar:theme.mono,fontSize:22,color:theme.onAccent??theme.background}}>{displayDigits(String(index+1),digits)}</div>
-        <div style={{position:'absolute',left:78,top:12}}><FitText text={comment.author} theme={theme} width={g.width-102} height={28} size={22} min={16} lines={1} role="label" color={theme.accent}/></div>
+        <div style={{position:'absolute',left:78,top:12}}><FitText text={comment.author} theme={theme} width={g.width-102} height={28} size={22} min={16} lines={1} role="label" color={accentWords(theme,theme.card)}/></div>
         <div style={{position:'absolute',left:78,top:46}}><FitText text={comment.text} theme={theme} width={g.width-102} height={cardH-64} size={36} min={17} lines={2}/></div>
       </SceneCard>
     </At>)}
     <div style={{position:'absolute',top:g.bodyTop+g.bodyHeight-76,left:0,width:g.width,height:64,borderTop:`2px solid ${theme.accent}`,paddingTop:10}}>
-      <FitText text={`${data.keyword} · ${data.prompt}`} keep={[data.keyword]} theme={theme} width={g.width} height={54} size={32} min={20} lines={2} color={theme.accent}/>
+      <FitText text={`${data.keyword} · ${data.prompt}`} keep={[data.keyword]} theme={theme} width={g.width} height={54} size={32} min={20} lines={2} color={accentWords(theme)}/>
     </div>
   </>;
 };
@@ -120,7 +124,7 @@ const ChapterQuote:React.FC<Common&{data:Data<'chapter-quote'>}>=({data,theme,g,
   <At at={data.quoteFrame} motion={motion}>
     <div style={{position:'absolute',left:0,top:g.bodyTop,width:g.width,height:g.bodyHeight-115,borderInlineStart:`5px solid ${theme.accent}`,padding:'22px 30px',boxSizing:'border-box'}}>
       <div aria-hidden="true" style={{fontFamily:theme.display,fontSize:72,color:theme.good,lineHeight:.7}}>“</div>
-      <FitText text={data.quote} theme={theme} width={g.width-70} height={g.bodyHeight-192} size={64} min={26} lines={4} role="title" color={theme.accent}/>
+      <FitText text={data.quote} theme={theme} width={g.width-70} height={g.bodyHeight-192} size={64} min={26} lines={4} role="title" color={accentWords(theme)}/>
     </div>
   </At>
   <div style={{position:'absolute',left:30,top:g.bodyTop+g.bodyHeight-101,width:g.width-30,borderTop:`1px solid ${theme.border}`,paddingTop:14}}>
@@ -173,13 +177,13 @@ const KineticText:React.FC<{scene:Extract<SemanticScene,{family:'kinetic-text'}>
   const hits=selected.filter(word=>scene.data.emphasis?.some(mark=>mark.sourceIndex===word.sourceIndex)).map(word=>word.fromFrame-scene.fromFrame);
   return <>
     <SceneCanvas theme={theme} geometry={g}>
-      <div style={{position:'absolute',left:0,top:34}}><FitText text={scene.data.kicker} theme={theme} role="label" width={g.width} height={34} size={24} min={18} lines={1} color={theme.accent}/></div>
+      <div style={{position:'absolute',left:0,top:34}}><FitText text={scene.data.kicker} theme={theme} role="label" width={g.width} height={34} size={24} min={18} lines={1} color={accentWords(theme)}/></div>
       <div style={{position:'absolute',left:0,top:87}}><FitText text={scene.data.title} theme={theme} width={g.width} height={76} size={34} min={20} lines={2} color={theme.dim}/></div>
     </SceneCanvas>
     <Recoil hits={hits} seed={scene.id} ampPx={3} rotateDeg={0} decayF={8}>
       <SpokenLine words={selected} origin={scene.fromFrame} untilFrame={scene.durationInFrames} lang={scene.data.lang}
         font={{fontFamily:theme.display,fontSize:scene.layout==='split'?74:100,fontWeight:800}}
-        box={{left:g.left+12,top:g.top+g.bodyTop+20,width:g.width-24}} color={theme.text} accent={theme.accent}
+        box={{left:g.left+12,top:g.top+g.bodyTop+20,width:g.width-24}} color={theme.text} accent={accentWords(theme)}
         emphasis={scene.data.emphasis} enter={scene.data.enter} maxLines={scene.layout==='split'?2:4} minSize={28} align="start"/>
     </Recoil>
   </>;

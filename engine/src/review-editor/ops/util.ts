@@ -24,6 +24,13 @@ export const sceneIndex = (m: EditManifest, id: string): number => m.scenes.find
 
 export const fmtFrames = (n: number): string => `${n} فريم`;
 
+/** A length in words, rounded up to a tenth of a second so that the length named is always enough. */
+export function secondsText(frames: number, fps: number): string {
+  const seconds = Math.ceil((frames / fps) * 10 - 1e-9) / 10;
+  if (seconds === 2) return "ثانيتين";
+  return Number.isInteger(seconds) && seconds >= 3 && seconds <= 10 ? `${seconds} ثوانٍ` : `${seconds} ثانية`;
+}
+
 
 export function uniqueSlug(base: string, taken: ReadonlySet<string>): string {
   const clean = base.toLowerCase().replace(/[^a-z0-9-]+/g, "-").replace(/^-+|-+$/g, "").replace(/-{2,}/g, "-") || "scene";

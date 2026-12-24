@@ -6,6 +6,7 @@ import path from 'node:path';
 import {ROOT} from '../scripts/lib/project-paths.mjs';
 import {validateLock} from '../scripts/lib/studio-lock.mjs';
 import {installPinnedWhisper, verifyPinnedWhisper, pinnedWhisperPaths, isMissingRuntimeDll, probeWhisperRuntime, extractRuntime} from '../scripts/lib/transcription-install.mjs';
+import {classifySetupError} from '../scripts/lib/setup-failure.mjs';
 import {setupSteps} from '../scripts/lib/studio-setup.mjs';
 import {STEP_IDS, STEP_LABELS, describeSetup, workerSteps} from '../scripts/lib/studio-state.mjs';
 import {quickChecks, CHECK_LABELS} from '../scripts/lib/studio-doctor.mjs';
@@ -213,6 +214,14 @@ test('the runtime probe names the missing Visual C++ Redistributable instead of 
   const ok = probeWhisperRuntime(runtime, {execFileSync: () => 'version: 1.7.5\n', spawnSync: () => ({status: 0, stdout: '--output-json-full --dtw --vad-model', stderr: ''})});
   assert.equal(ok.binaryVersion, 'version: 1.7.5');
   assert.equal(ok.capabilities.vadFlag, true);
+});
+
+test('a failed Whisper help probe keeps the Windows launch error or local timeout', () => {
+  for (const [code, reason] of [['EACCES', 'file-locked'], ['ETIMEDOUT', 'timeout']]) {
+    const failure = Object.assign(new Error('spawnSync whisper-cli.exe ' + code), {code, syscall: 'spawnSync whisper-cli.exe'});
+    const run = {execFileSync: () => 'version: 1.7.5', spawnSync: () => ({status: null, error: failure, stderr: null})};
+    assert.throws(() => probeWhisperRuntime(fakeRuntime, run), error => error === failure && classifySetupError(error) === reason);
+  }
 });
 
 // The fake unzip lays out what the official archive contains; the real hashing still runs on it.

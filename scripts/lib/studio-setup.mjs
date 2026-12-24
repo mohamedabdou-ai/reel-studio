@@ -1,17 +1,17 @@
 import {spawn} from 'node:child_process';
 import {createHash} from 'node:crypto';
-import {promises as fs, statSync} from 'node:fs';
+import {promises as fs, lstatSync, statSync} from 'node:fs';
 import path from 'node:path';
 import {resolveNpmCommand} from './npm-command.mjs';
 import {downloadVerified, sha256File} from './studio-download.mjs';
 import {checkEngineDependencies, dependencyProblem, moduleDirectoryProblem} from './engine-dependencies.mjs';
-import {classifySetupError} from './setup-failure.mjs';
+import {classifySetupError, setupErrorHint} from './setup-failure.mjs';
 import {assertFreeSpace} from './setup-space.mjs';
 
 export const PACKAGES_TIMEOUT_MS = 60 * 60 * 1000;
 export const BROWSER_RETRY_DELAYS_MS = Object.freeze([5000, 20000, 60000]);
 export const NPM_RETRY_ARGS = Object.freeze(['--fetch-retries=5', '--fetch-retry-mintimeout=10000', '--fetch-retry-maxtimeout=120000']);
-const NPM_RERUN_REASONS = Object.freeze(['network', 'file-locked', 'timeout']);
+const NPM_RERUN_DELAYS_MS = Object.freeze({network: [0], timeout: [0], 'file-locked': [3000, 10000]});
 // Step sizes are rounded up, and each file also takes one cluster (see setup-space.mjs).
 export const STEP_NEEDS = Object.freeze({
   packages: {bytes: 900_000_000, files: 28_000},
@@ -28,7 +28,7 @@ export const platformProblem = (platform = process.platform) => platform === 'wi
 
 
 
-export const BROWSER_HOMES = Object.freeze({engine: 'engine/node_modules/.remotion', root: '.remotion'});
+export const BROWSER_HOMES = Object.freeze({engine: 'engine/node_modules/.remotion', root: '.remotion', studio: 'node_modules/.remotion'});
 export const STEP_TIMEOUT_MS = 30 * 60 * 1000;
 const FOLDERS = Object.freeze(['Raw', 'Projects', 'Outputs', 'Tools/bin', 'Tools/models', 'state/cache/npm', 'state/tmp', 'state/downloads', 'engine/public/projects']);
 
@@ -46,11 +46,25 @@ export function remotionBrowserHome(cwd) {
 }
 
 
-export function browserHomeProblem(root) {
+// Remotion walks up from cwd. With a package above us, anchor that walk at the
+// studio and link its node_modules cache too. Never use an ancestor as a target.
+function browserLayout(root) {
   const home = remotionBrowserHome(root);
-  if (home.toLowerCase() === path.join(path.resolve(root), BROWSER_HOMES.root).toLowerCase()) return null;
-  const owner = path.dirname(path.dirname(home));
-  return `فيه package.json في ${owner} فوق فولدر الاستوديو، فالرندر هيدوّر على المتصفح برّه الفولدر. انقل فولدر الاستوديو لمكان مفيهوش package.json فوقه (مثلًا D:\\ReelStudio) وبعدين شغّل setup تاني.`;
+  if (home === path.resolve(root, BROWSER_HOMES.root)) return {copies: ['root'], needsManifest: false};
+  return {copies: ['root', 'studio'], needsManifest: home !== path.resolve(root, BROWSER_HOMES.studio)};
+}
+
+export function browserHomeProblem(root) {
+  for (const home of ['engine', ...browserLayout(root).copies]) {
+    let dir = root;
+    for (const part of [...BROWSER_HOMES[home].split('/'), 'chrome-headless-shell']) {
+      dir = path.join(dir, part);
+      const entry = lstatSync(dir, {throwIfNoEntry: false});
+      if (!entry) break;
+      if (!entry.isDirectory() || entry.isSymbolicLink()) return 'مسار متصفح الرندر لازم يكون مجلد عادي داخل الاستوديو، من غير روابط لمجلدات تانية.';
+    }
+  }
+  return null;
 }
 
 export function runProcess(command, args, {cwd, timeoutMs = STEP_TIMEOUT_MS, spawnImpl = spawn}) {
@@ -81,6 +95,7 @@ export function runProcess(command, args, {cwd, timeoutMs = STEP_TIMEOUT_MS, spa
 
 
 export async function linkTree(source, target) {
+  if (lstatSync(target, {throwIfNoEntry: false})?.isSymbolicLink()) throw tagged('Browser cache directory must not be a junction or symlink.', 'path');
   await fs.mkdir(target, {recursive: true});
   for (const entry of await fs.readdir(source, {withFileTypes: true})) {
     const from = path.join(source, entry.name);
@@ -100,6 +115,11 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
   const engine = at('engine');
   const browserOk = async (home) => (await sha256File(at(`${BROWSER_HOMES[home]}/${lock.browser.exe}`))) === lock.browser.exeSha256;
   const browserDir = (home) => at(`${BROWSER_HOMES[home]}/chrome-headless-shell`);
+  const versionFile = home => path.join(browserDir(home), 'VERSION');
+  const versionOk = async home => (await fs.readFile(versionFile(home), 'utf8').catch(error => {
+    if (error.code !== 'ENOENT') throw error;
+    return '';
+  })).trim() === lock.browser.version;
   const writeOnce = (file, text) => fs.writeFile(file, text, {encoding: 'utf8', flag: 'wx'}).catch((error) => { if (error.code !== 'EEXIST') throw error; });
   const assertPackagesLocal = async () => {
     const problem = await moduleDirectoryProblem(root);
@@ -137,12 +157,17 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
           return run(npm.command, npm.args, {cwd: engine, timeoutMs: PACKAGES_TIMEOUT_MS});
         };
         log('npm ci --ignore-scripts (engine/)');
-        try {
-          await install();
-        } catch (error) {
-          if (!NPM_RERUN_REASONS.includes(classifySetupError(error))) throw error;
-          log(`npm ci failed (${error.message}); running it once more from the local package cache`);
-          await install(['--prefer-offline']);
+        for (let attempt = 0; ; attempt++) {
+          try {
+            await install(attempt ? ['--prefer-offline'] : []);
+            break;
+          } catch (error) {
+            const reason = classifySetupError(error);
+            const delay = NPM_RERUN_DELAYS_MS[reason]?.[attempt];
+            if (delay === undefined) throw error;
+            log(`npm ci failed (${reason}); retry ${attempt + 1} from the local package cache in ${delay / 1000} s`);
+            if (delay) await sleep(delay);
+          }
         }
         const checked = await checkEngineDependencies(root);
         if (!checked.ok) throw new Error(dependencyProblem(checked));
@@ -151,13 +176,27 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
     {
       id: 'browser',
       key: async () => `${lock.browser.version}:${lock.browser.exeSha256}`,
-      verify: async () => browserHomeProblem(root) === null && (await browserOk('engine')) && (await browserOk('root')),
+      verify: async () => {
+        const {copies, needsManifest} = browserLayout(root);
+        if (needsManifest || browserHomeProblem(root)) return false;
+        for (const home of ['engine', ...copies]) if (!(await versionOk(home)) || !(await browserOk(home))) return false;
+        return true;
+      },
       run: async (log) => {
         const problem = browserHomeProblem(root);
         if (problem) throw Object.assign(new Error(problem), {reason: 'path', hint: problem});
-        if (!(await browserOk('engine')) && (await browserOk('root'))) {
-          log('browser: reusing the verified copy in .remotion/');
-          await linkTree(browserDir('root'), browserDir('engine'));
+        const {copies, needsManifest} = browserLayout(root);
+        if (needsManifest) {
+          await writeOnce(at('package.json'), '{"private":true}\n');
+          if (remotionBrowserHome(root) !== path.resolve(root, BROWSER_HOMES.studio)) throw tagged('Cannot anchor the browser cache at the studio package.json.', 'path');
+        }
+        if (!(await browserOk('engine'))) {
+          for (const home of copies) {
+            if (!(await browserOk(home))) continue;
+            log(`browser: reusing the verified copy in ${BROWSER_HOMES[home]}/`);
+            await linkTree(browserDir(home), browserDir('engine'));
+            break;
+          }
         }
         if (!(await browserOk('engine'))) {
           await space('browser');
@@ -178,7 +217,15 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
           await fs.rm(browserDir('engine'), {recursive: true, force: true});
           throw tagged(`The render browser does not match its pinned SHA-256 (${lock.browser.version}); it was removed.`, 'hash');
         }
-        if (!(await browserOk('root'))) await linkTree(browserDir('engine'), browserDir('root'));
+        // Remotion redownloads even a pinned executable if VERSION is absent or stale.
+        // Replace the marker only after checking the executable, without writing through hard links.
+        for (const home of ['engine', ...copies]) {
+          if (home !== 'engine' && !(await browserOk(home))) await linkTree(browserDir('engine'), browserDir(home));
+          if (!(await versionOk(home))) {
+            await fs.rm(versionFile(home), {force: true});
+            await fs.writeFile(versionFile(home), lock.browser.version, {flag: 'wx'});
+          }
+        }
       },
     },
     {
@@ -203,7 +250,19 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
         return true;
       },
       run: async (log) => {
-        for (const font of lock.fonts) await downloadVerified({url: font.url, sha256: font.sha256, bytes: font.bytes, target: at(`engine/public/fonts/${font.file}`), log});
+        for (const {url, sha256, bytes, file} of lock.fonts) {
+          const request = {url, sha256, bytes, target: at(`engine/public/fonts/${file}`), log};
+          try {
+            await downloadVerified(request);
+          } catch (error) {
+            if (error.reason !== 'hash') throw error;
+            // downloadVerified has removed the bad partial. Revalidate any proxy cache, keeping the same pins.
+            log(`fonts: ${file} failed verification; requesting a fresh copy`);
+            await downloadVerified({...request, fetch: (url, options) => fetch(url, {
+              ...options, cache: 'reload', headers: {...options.headers, 'cache-control': 'no-cache'},
+            })});
+          }
+        }
         const manifest = lock.fonts.map(({url, ...entry}) => ({...entry, sourceUrl: url})).sort((a, b) => a.file.localeCompare(b.file, 'en'));
         await fs.writeFile(at('engine/public/fonts/manifest.json'), `${JSON.stringify(manifest, null, 2)}\n`, 'utf8');
         log(`fonts: ${lock.fonts.length} files verified`);
@@ -252,7 +311,7 @@ export async function runSetup({steps, state, save, log = () => {}, requiredIds 
     } catch (error) {
       const reason = classifySetupError(error);
       const message = String(error?.message ?? error).split(/\r?\n/)[0].slice(0, 300);
-      const hint = typeof error?.hint === 'string' && error.hint ? error.hint : null;
+      const hint = setupErrorHint(error, reason);
       state.steps[step.id] = {ok: false, key, at: now(), error: message, reason};
       Object.assign(state, {status: 'failed', error: message, reason, hint});
       await save(state);

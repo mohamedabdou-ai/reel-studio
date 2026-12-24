@@ -119,7 +119,8 @@ const Bars: React.FC<Props<'bars'>> = ({d, deck, numeral}) => {
   const head = headOf(d, deck, stacked ? 96 : 84, 2, 60);
   const headBlock = head ? head.height + HEAD_GAP : 0, floor = d.sticker ? STICKER_FLOOR : 0;
   const labelSize = Math.round(stacked ? 66 - (n - 1) * 6 : 54 - (n - 4) * 4);
-  const labelBox = Math.round(labelSize * 1.3);
+  // The dots under a closing ي hang below its line, where the bar would cover them.
+  const labelBox = Math.round(labelSize * (stacked && d.bars.some(b => /ي(?!\p{L})/u.test(b.label)) ? 1.5 : 1.3));
   // A short unit rides next to each value; a long one becomes a chip under the rows.
   const probeUnit = (size: number) => (d.unit ? Math.ceil(measure(d.unit, {fontFamily: P.font, fontSize: size, fontWeight: 700}).width) : 0);
   const inline = !!d.unit && probeUnit(44) <= 300;

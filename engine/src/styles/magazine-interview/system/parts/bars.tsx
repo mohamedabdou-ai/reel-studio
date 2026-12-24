@@ -46,7 +46,7 @@ export const BarsPart: React.FC<MagazinePartProps<any>> = ({part, box, at, th}) 
         {i > 0 ? <div style={{position: 'absolute', top: y - 1, [copy.side]: 0, width: box.width * ramp(f, Math.max(at, a - 4), 24), height: 1.5, background: th.gold, opacity: 0.4}}/> : null}
         <div style={{position: 'absolute', top: stacked ? y + 10 : y + (rowH - L * 1.3) / 2, [copy.side]: 0, width: stacked ? box.width : Lw - 30, direction: copy.dir}}>
           <Mask h={Math.round(L * 1.3)} pad={Math.round(L * 0.34)} k={k}>
-            <div style={{fontFamily: font, fontWeight: heavyOf(font), fontSize: L, lineHeight: `${Math.round(L * 1.3)}px`, height: Math.round(L * 1.3), color: th.ink, whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'clip', textAlign: copy.align}}>{b.label}</div>
+            <div style={{fontFamily: font, fontWeight: heavyOf(font), fontSize: L, lineHeight: `${Math.round(L * 1.3)}px`, height: Math.round(L * 1.3), color: th.ink, whiteSpace: 'nowrap', textAlign: copy.align}}>{b.label}</div>
           </Mask>
         </div>
         <div style={{position: 'absolute', top: barY, [copy.side]: Lw, width: len, height: T, background: th.gold}}/>

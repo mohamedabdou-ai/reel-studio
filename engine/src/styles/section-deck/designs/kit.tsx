@@ -92,10 +92,11 @@ export const Ground: React.FC<{copy?: SceneCopy; tone: Tone; numeral?: string; n
 export const Kicker: React.FC<{copy?: SceneCopy; text: string; top: number; at: number}> = ({text, top, at, copy = ARABIC_COPY}) => {
   const P = usePalette(copy.ar);
   const f = useCurrentFrame();
+  // The wipe runs along the line and leaves room above and below it: the dots of some fonts hang out of their own box.
   const bar = ramp(f, at, 14), txt = ramp(f, at + 4, 16);
   return <div style={{position: 'absolute', top, [copy.side]: W - X1, display: 'flex', alignItems: 'center', gap: 18, direction: copy.dir}}>
     <div style={{width: 64 * bar, height: 8, background: P.accent, borderRadius: 4}}/>
-    <div style={{fontFamily: P.font, fontWeight: 700, fontSize: 36, color: P.accent, clipPath: copy.ar ? `inset(0 0 0 ${(1 - txt) * 100}%)` : `inset(0 ${(1 - txt) * 100}% 0 0)`, whiteSpace: 'nowrap'}}>{text}</div>
+    <div style={{fontFamily: P.font, fontWeight: 700, fontSize: 36, color: P.accent, clipPath: copy.ar ? `inset(-30% 0 -30% ${(1 - txt) * 100}%)` : `inset(-30% ${(1 - txt) * 100}% -30% 0)`, whiteSpace: 'nowrap'}}>{text}</div>
   </div>;
 };
 

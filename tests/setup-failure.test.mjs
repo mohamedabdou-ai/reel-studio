@@ -59,6 +59,64 @@ test('real setup errors map to their reason', () => {
   for (const [error, reason] of cases) assert.equal(classifySetupError(error), reason, String(error?.message ?? error));
 });
 
+test('npm child output distinguishes transport, cleanup, unavailable versions and broken archives', () => {
+  const cases = [
+    ['network', 'npm error code ECONNABORTED', 'npm error code ENETUNREACH', 'npm error code EHOSTUNREACH', 'npm error code EPIPE',
+      'npm error code ECONNECTIONTIMEOUT', 'npm error code EIDLETIMEOUT', 'npm error code ERESPONSETIMEOUT', 'npm error code ETRANSFERTIMEOUT',
+      'npm error code ERR_TLS_CERT_ALTNAME_INVALID', 'npm error Invalid response body while trying to fetch https://registry.npmjs.org/x',
+      'npm error invalid json response body at https://registry.npmjs.org/x reason: Unexpected token <'],
+    ['file-locked', 'npm error ENOTEMPTY: directory not empty, rmdir C:\\studio\\engine\\node_modules\\react',
+      "npm error It's possible that the file was already in use (by a text editor or antivirus), or that you lack permissions to access it."],
+    ['unavailable', 'npm error code ETARGET', 'npm error notarget No matching version found for x@1.0.0.'],
+    ['extract', 'npm error TAR_BAD_ARCHIVE: Unrecognized archive format', 'npm error code Z_DATA_ERROR\nnpm error zlib: incorrect header check'],
+    ['hash', 'npm error sha512-aaaa integrity checksum failed when using sha512'],
+    ['unknown', 'npm error code ERESOLVE\nnpm error unable to resolve dependency tree',
+      'npm error code EUSAGE\nnpm error npm ci can only install packages when your package.json and package-lock.json are in sync.',
+      'npm error Exit handler never called!', 'npm error code ENOENT', 'npm error code ENOTEMPTY'],
+  ];
+  for (const [reason, ...messages] of cases) {
+    const wrong = messages.filter(text => classifySetupError(child('npm-cli.js exited with code 1', text)) !== reason);
+    assert.deepEqual(wrong, [], reason);
+  }
+});
+
+test('pip, Windows and whisper.cpp errors keep a specific reason even in a child process', () => {
+  const cases = [
+    ['network', 'pip._vendor.urllib3.exceptions.ReadTimeoutError: HTTPSConnectionPool: Read timed out.',
+      'Max retries exceeded with url: /simple/x/', 'Failed to establish a new connection: [Errno 11001]',
+      'Connection broken: IncompleteRead(500 bytes read, 120 more expected)', 'ProxyError: Cannot connect to proxy.',
+      'SSLError: [SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed\nERROR: No matching distribution found for x'],
+    ['unavailable', 'ERROR: Could not find a version that satisfies the requirement torch==2.8.0',
+      'ERROR: No matching distribution found for torch==2.8.0'],
+    ['hash', 'ERROR: THESE PACKAGES DO NOT MATCH THE HASHES FROM THE REQUIREMENTS FILE.',
+      'Whisper binary/DLL hashes differ from the installation manifest or saved runtime. Reinstall or inspect before execution.',
+      'SHA256 mismatch for medium.bin: expected 01, received 02.'],
+    ['extract', 'zipfile.BadZipFile: File is not a zip file', 'End of Central Directory record could not be found.',
+      'No whisper-cli.exe found in the installed archive.'],
+    ['disk-full', 'OSError: [WinError 112]', 'OSError: [Errno 28]'],
+    ['file-locked', 'PermissionError: [WinError 5] Access is denied', 'PermissionError: [WinError 32]', 'PermissionError: [Errno 13] Permission denied'],
+    ['path', 'OSError: [WinError 206] The filename or extension is too long', 'OSError: [Errno 36] File name too long'],
+    ['timeout', 'subprocess.TimeoutExpired: Command timed out after 30 seconds'],
+    ['missing-runtime', 'whisper-cli.exe exited with code -1073741515', 'VCRUNTIME140_1.dll was not found', 'MSVCP140.dll is missing'],
+    ['unknown', 'subprocess-exited-with-error', 'error: metadata-generation-failed', 'whisper --help failed: unexpected option',
+      'Loaded MSVCP140.dll', 'Could not create the dedicated Python runtime.', 'ModuleNotFoundError: No module named torch'],
+  ];
+  for (const [reason, ...messages] of cases) {
+    const wrong = messages.filter(text => classifySetupError(child('installer exited with code 1', text)) !== reason);
+    assert.deepEqual(wrong, [], reason);
+  }
+});
+
+test('locked files and a likely missing Visual C++ runtime give safe recovery steps', () => {
+  const locked = setupFailureHint({reason: 'file-locked'});
+  assert.match(locked, /أغلق|اقفل/);
+  assert.match(locked, /محرّر|محرر/);
+  assert.doesNotMatch(locked, /استثني/);
+  const runtime = setupFailureHint({reason: 'missing-runtime'});
+  assert.match(runtime, /https:\/\/aka\.ms\/vs\/17\/release\/vc_redist\.x64\.exe/);
+  assert.match(runtime, /إصلاح/);
+});
+
 test('the status hint prefers a ready line, then the reason hint, then the old line', () => {
   assert.equal(setupFailureHint({reason: 'disk-full', hint: 'سطر جاهز', error: 'x'}), 'سطر جاهز');
   assert.equal(setupFailureHint({reason: 'network', error: 'x'}), REASON_HINTS.network);

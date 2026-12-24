@@ -10,6 +10,7 @@ import {SceneStickerSlot} from '../../../creative-kit/sticker-view';
 import {useDesignText} from '../../../style-kit/digits';
 import {CREAM, NAVY, THIN, HEAVY, SUF_TOP, W, X0, X1, CW, Diamond, Headline, Mask, Rule, MagazineScope, clamp01, ramp, useMagazine, useType} from './kit';
 import {DiamondLine, PlainPage, Settled, balancedLines, decimalsOf, headBox, useFormat, type HeadBox} from './family-parts';
+import {SLOT, slotBoard} from './slot-board';
 
 type Of<V extends FiguresData['variant']> = Extract<FiguresData, {variant: V}>;
 const settle = Easing.bezier(0.2, 0.7, 0.2, 1);
@@ -52,8 +53,6 @@ const Counter: React.FC<{d: Of<'counter'>; head: HeadBox}> = ({d, head}) => {
 
 // ---------- slot ----------
 
-const STRIP = 44, FOOT = 104;
-
 const Slot: React.FC<{d: Of<'slot'>; head: HeadBox}> = ({d, head}) => {
   const f = useCurrentFrame();
   const {fps} = useVideoConfig();
@@ -65,16 +64,12 @@ const Slot: React.FC<{d: Of<'slot'>; head: HeadBox}> = ({d, head}) => {
   const n = to.length;
   const plan = d.label ? planHeadline(d.label, {max: 116, min: 64, lines: 3, width: head.width}) : null;
   const headH = plan ? plan.height : 0, headGap = plan ? 56 : 0;
-  const foot = d.unit ? FOOT : 0;
-  const cellW = Math.min(300, Math.floor(CW / n));
   const widest = Math.max(...'0123456789'.split('').map(c => wid(shown(c), 100, THIN)));
-  const F = Math.min(480, Math.floor(100 * cellW * 0.8 / widest));
-  const rowH = Math.round(F * 1.02);
-  const winH = Math.round(rowH * 1.28);
-  const boardH = STRIP + winH + foot;
-  const y0 = TOP + Math.max(0, BOTTOM - TOP - headH - headGap - boardH) * 0.45;
-  const boardTop = y0 + headH + headGap;
+  const {cell: cellW, size: F, row: rowH, window: winH, height: boardH, titleTop: y0, top: boardTop} = slotBoard({digits: n, widest, title: headH, gap: headGap, unit: Boolean(d.unit)});
+  const STRIP = SLOT.strip;
   const boardW = cellW * n, boardLeft = Math.round((W - boardW) / 2);
+  // The unit stands under its board. One that is longer than the board runs on toward the other margin.
+  const unitRight = W - boardLeft - boardW + 8, unitW = d.unit && wid(d.unit, 34, 500) > boardW - 48 ? W - unitRight - X0 : boardW - 8;
   const draw = ramp(f, 6, 30);
   const winTop = STRIP;
   return <PlainPage th={th}>
@@ -100,7 +95,7 @@ const Slot: React.FC<{d: Of<'slot'>; head: HeadBox}> = ({d, head}) => {
       <div style={{position: 'absolute', left: 0, top: STRIP - 0.75, width: boardW * draw, height: 1.5, background: th.gold, opacity: 0.6}}/>
       <div style={{position: 'absolute', left: 0, top: STRIP + winH - 1, width: boardW * draw, height: 3, background: th.gold}}/>
     </div>
-    {d.unit ? <DiamondLine text={d.unit} top={boardTop + STRIP + winH + 24} at={64} th={th} color={th.ink} right={W - boardLeft - boardW + 8} width={boardW - 8}/> : null}
+    {d.unit ? <DiamondLine text={d.unit} top={boardTop + STRIP + winH + 24} at={64} th={th} color={th.ink} right={unitRight} width={unitW}/> : null}
   </PlainPage>;
 };
 
@@ -165,10 +160,10 @@ const Bars: React.FC<{d: Of<'bars'>; head: HeadBox}> = ({d, head}) => {
               <div style={{fontFamily: font, fontWeight: HEAVY, fontSize: lab!.size, lineHeight: `${lab!.box}px`, height: lab!.box, color: th.ink, whiteSpace: 'nowrap', textAlign: copy.align}}>{l}</div>
             </Mask>)}
           </div>}
-        <div style={{position: 'absolute', top: midY - 0.75, left: X0, width: Math.max(0, tipX - 22 - wid(valueText, Vi, THIN) - 14 - X0) * line, height: 1.5, background: 'rgba(11,26,44,0.3)'}}/>
+        <div style={{position: 'absolute', top: midY - 0.75, [copy.opposite]: X0, width: Math.max(0, tipX - 22 - wid(valueText, Vi, THIN) - 14 - X0) * line, height: 1.5, background: 'rgba(11,26,44,0.3)'}}/>
         <div style={{position: 'absolute', top: barY, [copy.side]: W - start, width: len, height: T, background: th.gold}}/>
-        <div style={{position: 'absolute', top: barY - 8, left: tipX - 4, width: 3, height: T + 16, background: th.gold, opacity: grow > 0.02 ? 1 : 0}}/>
-        <div style={{position: 'absolute', top: midY - Vi * 0.5, left: tipX - 22 - 600, width: 600, height: Vi, direction: 'ltr', textAlign: 'right', fontFamily: font, fontWeight: THIN, fontSize: Vi, lineHeight: `${Vi}px`,
+        <div style={{position: 'absolute', top: barY - 8, [copy.opposite]: tipX - 4, width: 3, height: T + 16, background: th.gold, opacity: grow > 0.02 ? 1 : 0}}/>
+        <div style={{position: 'absolute', top: midY - Vi * 0.5, [copy.opposite]: tipX - 22 - 600, width: 600, height: Vi, direction: 'ltr', textAlign: copy.align, fontFamily: font, fontWeight: THIN, fontSize: Vi, lineHeight: `${Vi}px`,
           color: th.ink, opacity: clamp01(k * 1.8), whiteSpace: 'nowrap'}}>{valueText}</div>
       </React.Fragment>;
     })}
@@ -197,12 +192,15 @@ const Ring: React.FC<{d: Of<'ring'>; head: HeadBox}> = ({d, head}) => {
   const finalText = fmt(d.value, dec);
   const sfx = d.max === 100 ? '' : '/' + shown(String(d.max));
   const innerW = track * 0.74;
-  let S = 360;
-  while (S > 120 && wid(finalText, S, THIN) + (sfx ? wid(sfx, S * 0.3, THIN) + 14 : 0) > innerW) S -= 4;
   const r = track / 2, circ = 2 * Math.PI * r;
   const headAngle = -Math.PI / 2 + 2 * Math.PI * frac * draw;
   const unit = d.unit ? fit(d.unit, {width: innerW, size: 44, min: 32, lines: 2, weight: 500}) : null;
   const unitH = unit ? unit.box * unit.lines.length : 0;
+  const total = (S: number) => sfx ? wid(sfx, S * 0.3, THIN) + 14 : 0;
+  // The total stands high beside the number, where the ring is already closing in: its upper corner must stay clear of the line.
+  const crosses = (S: number) => Math.hypot((wid(finalText, S, THIN) + total(S)) / 2, (Math.round(S * 0.82) + (unit ? 22 + unitH : 0)) / 2 - SUF_TOP * S - S * 0.04) > r - 22;
+  let S = 360;
+  while (S > 120 && (wid(finalText, S, THIN) + total(S) > innerW || (sfx && crosses(S)))) S -= 4;
   const numBox = Math.round(S * 0.82);
   const blockH = numBox + (unit ? 22 + unitH : 0);
   const blockTop = cy - blockH / 2;

@@ -54,7 +54,8 @@ export const Lottie = ({animationData, loop, playbackRate}) =>
 const LAYOUT_UTILS = `
 const width = (text, o) => {
   let total = 0;
-  for (const ch of Array.from(String(text))) total += (ch === ' ' ? 0.3 : 0.56) * o.fontSize + (Number(o.letterSpacing) || 0);
+  const share = globalThis.__SSR_GLYPH__?.(o) ?? 1;
+  for (const ch of Array.from(String(text))) total += (ch === ' ' ? 0.3 : 0.56) * share * o.fontSize + (Number(o.letterSpacing) || 0);
   return total;
 };
 export const measureText = (o) => ({width: width(o.text, o), height: Math.ceil(o.fontSize * 1.3)});
@@ -130,3 +131,5 @@ export const setSsrFrame = (frame) => { globalThis.__SSR_FRAME__ = frame; };
 
 /** The fps every Remotion clock hook reports in an `ssr: true` bundle (30 unless a test sets it). */
 export const setSsrFps = (fps) => { globalThis.__SSR_FPS__ = fps; };
+/** How much wider than the stand-in's letters a text runs, from what it is measured with (family, weight, figures); null for the plain stand-in. */
+export const setSsrGlyph = (share) => { globalThis.__SSR_GLYPH__ = share; };

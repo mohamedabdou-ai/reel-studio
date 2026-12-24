@@ -11,5 +11,9 @@
 // (the person matte and the face crop analysis) draw nothing that is kept and stay outside this pin.
 export const RENDER_GL = 'swangle';
 
-/** Chromium options for a render browser: whatever the caller already needs, with the GL backend pinned. The caller's object is not changed. */
-export const renderChromiumOptions = (options = {}) => ({ ...options, gl: RENDER_GL });
+/**
+ * Chromium options for a render browser: whatever the caller already needs, with the GL backend pinned. The caller's object is not changed.
+ * `kept: false` is for a browser whose pictures nobody keeps or compares with a video, because it measures speed or how much text fits: it draws with the
+ * graphics card, as the creator's own browser does.
+ */
+export const renderChromiumOptions = (options = {}, { kept = true } = {}) => ({ ...options, gl: kept ? RENDER_GL : 'angle' });

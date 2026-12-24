@@ -1,11 +1,9 @@
 import { editManifestSchema, type EditManifest } from "../prepared-edit/schema.ts";
 import { manifestSampleNumbers, SAMPLE_NUMBER } from "../prepared-edit/sample-numbers.ts";
 import { tryCompile } from "./time.ts";
-import { sceneDemoFields } from "./ops/demo.ts";
+import { deliverySampleFields } from "./ops/demo.ts";
 import { explainEnglish } from "./ops/explain.ts";
-import { isKitFamily } from "./ops/templates.ts";
 import { arabicIssueMessage, manifestFindings } from "../core/arabic-check.ts";
-import { LAYERED_FAMILIES } from "../styles/layered-speaker/scenes/math.ts";
 import spec from "../core/platform/instagram-reels.json" with { type: "json" };
 import type { Issue, IssueSeverity, IssueStage, ValidationResult } from "./types.ts";
 
@@ -112,7 +110,7 @@ function delivery(m: EditManifest, compiledIssues: number): Issue[] {
       `Delivery sample number: scene ${hit.sceneId} still shows the template figure ${SAMPLE_NUMBER} at data.${hit.path}.`));
   }
   m.scenes.forEach((scene, index) => {
-    const fields = isKitFamily(scene.family) || (LAYERED_FAMILIES as readonly string[]).includes(scene.family) ? sceneDemoFields(scene) : [];
+    const fields = deliverySampleFields(scene);
     if (fields.length) {
       out.push(issue(m, ["scenes", index, "data"], `المشهد «${scene.id}» ما زال يحمل نصًا تجريبيًا في ${fields.length} حقل. بدّله بكلامك قبل التصدير النهائي.`, "delivery", "delivery:sample-text", "error",
         `Delivery sample text: scene ${scene.id} still holds the template words at ${fields.map((field) => `data.${field}`).join(", ")}.`));

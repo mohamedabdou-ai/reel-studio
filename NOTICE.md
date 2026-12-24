@@ -49,6 +49,7 @@ Small curated files in `engine/public/stickers/`, played by `engine/src/core/lot
 | Component | License | Source |
 |---|---|---|
 | Remotion (installed into engine/node_modules by npm ci) | Remotion License: free for individuals, non-profits and companies with up to 3 employees; larger companies need a Remotion company license | https://www.remotion.dev/license |
+| GSAP (gsap, installed into engine/node_modules by npm ci; Remotion's wrapper for it, @remotion/gsap, is MIT) | GSAP Standard "no charge" License, GSAP's own terms rather than an open-source license: free for commercial use, with limits on no-code animation builders that compete with Webflow | https://gsap.com/standard-license |
 | MediaPipe Tasks Vision (@mediapipe/tasks-vision) | Apache-2.0 | https://github.com/google-ai-edge/mediapipe |
 | Lucide React icons (lucide-react 1.48.0) | ISC; Feather-derived icons retain their MIT attribution. Full text: [Lucide license](third-party/lucide/LICENSE) | https://lucide.dev/license |
 | whisper.cpp (downloaded during setup) | MIT | https://github.com/ggml-org/whisper.cpp |

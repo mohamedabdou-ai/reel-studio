@@ -33,6 +33,8 @@ const Tube: React.FC<{g: Mtr; x: number; value: number; fillAt: number; label: s
   const id = `lg-liq-${kind}`;
   const suffix=g.unit==='%'?'%':'';
   const size=fittedSize(String(value)+suffix,d.display,700,112,iw-32);
+  // One line over the tube: a second one would stand on the glass and on its number.
+  const labelSize=fittedSize(label,d.font,headlineWeight(d.font,'Grid Sans',700),68,400);
   const numberY=Math.max(14,Math.min(g.innerH-size*1.3-16,waveY+36));
   return <Glass x={x} y={g.top} w={g.tubeW} h={g.h} r={120} at={at} dark={0.5} active={active} sweepAt={fillAt-2} blurIn={14}>
     <div style={{position: 'absolute', [d.copy.opposite]: g.pad, top: g.pad, width: iw, height: g.innerH, borderRadius: 100, overflow: 'hidden', background: 'rgba(5,9,22,0.4)'}}>
@@ -45,7 +47,7 @@ const Tube: React.FC<{g: Mtr; x: number; value: number; fillAt: number; label: s
       <div data-vial-inner-width={iw} data-vial-inner-height={g.innerH} data-vial-number-top={numberY} data-vial-number-size={size} style={{position: 'absolute', [d.copy.opposite]: 0, [d.copy.side]: 0, top: numberY, textAlign: 'center', direction: 'ltr', fontFamily: DISPLAY, fontWeight: 700,
         fontSize: size, lineHeight: 1.1, color: fillH > 170 ? C.ink : '#fff', fontVariantNumeric: 'tabular-nums', opacity: ramp(f, fillAt, 10)}}><DesignText>{Number.isInteger(value) ? Math.round(cur) : Number(cur.toFixed(2))}</DesignText><DesignText>{suffix}</DesignText></div>
     </div>
-    <div style={{position: 'absolute', top: -92, [d.copy.opposite]: 0, [d.copy.side]: 0, display: 'flex', justifyContent: 'center', direction: d.copy.dir, fontFamily: d.font, fontWeight:headlineWeight(d.font,'Grid Sans',700), fontSize: 68, color: '#fff', textShadow: GLOW}}><DesignText>{label}</DesignText></div>
+    <div style={{position: 'absolute', top: -92, [d.copy.opposite]: 0, [d.copy.side]: 0, display: 'flex', justifyContent: 'center', direction: d.copy.dir, fontFamily: d.font, fontWeight:headlineWeight(d.font,'Grid Sans',700), fontSize: labelSize, whiteSpace: 'nowrap', color: '#fff', textShadow: GLOW}}><DesignText>{label}</DesignText></div>
   </Glass>;
 };
 const MeterBody: React.FC<{d: any; n: string}> = ({d}) => {

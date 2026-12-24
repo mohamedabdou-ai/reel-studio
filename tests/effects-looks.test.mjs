@@ -319,6 +319,7 @@ test('the render GL backend is swangle, merged into any chromium options already
   assert.deepEqual(renderChromiumOptions(), {gl: 'swangle'});
   assert.deepEqual(renderChromiumOptions({headless: true}), {headless: true, gl: 'swangle'});
   assert.deepEqual(renderChromiumOptions({gl: 'angle'}), {gl: 'swangle'}, 'the pin wins over a stray value');
+  assert.deepEqual(renderChromiumOptions({headless: true}, {kept: false}), {headless: true, gl: 'angle'}, 'where only the speed counts the browser draws with the graphics card, as a creator\'s own does');
   const given = {headless: true};
   renderChromiumOptions(given);
   assert.deepEqual(given, {headless: true}, 'the caller\'s object is not changed');

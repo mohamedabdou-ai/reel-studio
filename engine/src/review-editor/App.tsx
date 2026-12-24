@@ -9,7 +9,7 @@ import { Timeline } from "./Timeline";
 import { Toolbar } from "./Toolbar";
 import { remember } from "./api.ts";
 import { describeError, getClient } from "./api-client.ts";
-import { runPanelDelete, usePanels, type PanelProps } from "./panels.ts";
+import { openPanel, panelOnScreen, runPanelDelete, useOpenPanel, usePanels, type PanelProps } from "./panels.ts";
 import { EditorStoreProvider, useEditor, useEditorStore, type EditorStore } from "./store.ts";
 import { plateIsStale, totalFrames } from "./time.ts";
 import { parseManifest } from "./validate.ts";
@@ -26,12 +26,14 @@ import { isEditableElement, resolveKey, type Command } from "./shell/keymap.ts";
 import { ConnectionBanner, DraftPrompt, LiveFollowBanner, PrepareBanner, Toasts } from "./shell/Notices";
 import { playerBus } from "./shell/player-bus.ts";
 import { saveAvailability } from "./shell/save-rules.ts";
-import { createProjectFollower, type LiveProjectStatus } from "./shell/live-project.ts";
+import { createProjectFollower, holdsFollow, type LiveProjectStatus } from "./shell/live-project.ts";
 import type { issueTarget } from "./shell/selection.ts";
-import { adjacentSceneIndex } from "./shell/timeline-math.ts";
+import { adjacentSceneIndex, LANE_ORDER, onLanes, STRIP_LANES } from "./shell/timeline-math.ts";
 import type { HistoryEntry, Issue, ProjectResponse } from "./types.ts";
 
 
+
+openPanel(remember.get("panel") ?? "");
 
 const PanelHost: React.FC<{ project: ProjectResponse; issues: Issue[] }> = ({ project, issues }) => {
   const store = useEditorStore();
@@ -39,8 +41,7 @@ const PanelHost: React.FC<{ project: ProjectResponse; issues: Issue[] }> = ({ pr
   const selection = useEditor((s) => s.selection);
   const playhead = useThrottledPlayhead(store);
   const panels = usePanels();
-  const [active, setActive] = useState(() => remember.get("panel") ?? "");
-  const current = panels.find((p) => p.id === active) ?? panels[0];
+  const current = panelOnScreen(panels, useOpenPanel());
   const props: PanelProps = useMemo(
     () => ({ manifest, apply: store.apply, playhead, seek: store.seek, selection, select: store.select, issues, project }),
     [manifest, store, playhead, selection, issues, project],
@@ -50,10 +51,10 @@ const PanelHost: React.FC<{ project: ProjectResponse; issues: Issue[] }> = ({ pr
       <nav className="rv-tabs" role="tablist">
         {panels.map((p) => (
           <button key={p.id} type="button" role="tab" aria-selected={p.id === current?.id} className={p.id === current?.id ? "on" : ""}
-            onClick={() => { setActive(p.id); remember.set("panel", p.id); }}>{p.title}</button>
+            onClick={() => openPanel(p.id)}>{p.title}</button>
         ))}
       </nav>
-      <div className="rv-panel-body" role="tabpanel">
+      <div key={current?.id} className="rv-panel-body" role="tabpanel">
         {current ? <Boundary label={`البانل «${current.title}» وقع`} resetKey={manifest}><current.Component {...props} /></Boundary>
           : <div className="rv-dim rv-pad">مفيش بانلز متسجّلة لسه.</div>}
       </div>
@@ -118,7 +119,7 @@ const Shell: React.FC<{ initialProject: ProjectResponse }> = ({ initialProject }
   const follower = useMemo(() => createProjectFollower({
     initial: initialProject, store,
     blocked: () => liveGuard.current.saving || liveGuard.current.busy || pendingRef.current !== null
-      || isEditableElement(document.activeElement as HTMLElement | null),
+      || holdsFollow(document.activeElement as HTMLElement | null),
     onStatus: setLive,
     onProject: next => {
       baseFp.current = fingerprint(next.manifest);
@@ -202,6 +203,9 @@ const Shell: React.FC<{ initialProject: ProjectResponse }> = ({ initialProject }
 
   useEffect(() => { document.title = `${dirty ? "● " : ""}${project.slug} · Review Editor`; }, [dirty, project.slug]);
   useEffect(() => { remember.set("guides", guides); }, [guides]);
+  const openTab = useOpenPanel(), tabs = usePanels();
+  const strip = panelOnScreen(tabs, openTab)?.timeline === "strip", lanes = strip ? STRIP_LANES : LANE_ORDER;
+  useEffect(() => { if (openTab) remember.set("panel", openTab); }, [openTab]);
 
 
   const watcher = useRef<{ close: () => void } | null>(null);
@@ -347,7 +351,7 @@ const Shell: React.FC<{ initialProject: ProjectResponse }> = ({ initialProject }
   const deleteSelected = () => {
     const snap = store.getSnapshot();
     const selection = snap.selection;
-    if (!selection) { push("info", "اختار حاجة من التايم لاين الأول عشان تمسحها."); return; }
+    if (!selection || !onLanes(selection, lanes)) { push("info", "اختار حاجة من التايم لاين الأول عشان تمسحها."); return; }
     if (runPanelDelete({ selection, manifest: snap.manifest, apply: store.apply })) return;
     const out = deleteSelection(snap.manifest, selection);
     if ("error" in out) { push("info", out.error); return; }
@@ -403,7 +407,7 @@ const Shell: React.FC<{ initialProject: ProjectResponse }> = ({ initialProject }
   const editSeconds = totalFrames(manifest) / manifest.source.fps;
 
   return (
-    <div className="rv-app">
+    <div className={strip ? "rv-app rv-strip" : "rv-app"}>
       <div className="rv-shell" inert={exportOpen}>
         <Toolbar
           project={project} validation={validation} pending={pending} saving={saving} lastSavedAt={lastSavedAt}
@@ -422,7 +426,7 @@ const Shell: React.FC<{ initialProject: ProjectResponse }> = ({ initialProject }
           <section className="rv-preview-col"><PreviewPlayer project={project} guides={guides} onGuides={() => setGuides(nextGuides)} /></section>
           <section className="rv-panel-col"><PanelHost project={project} issues={validation.issues} /></section>
         </main>
-        <Boundary label="التايم لاين وقع" resetKey={manifest}><Timeline onNotify={push} /></Boundary>
+        <Boundary label="التايم لاين وقع" resetKey={manifest}><Timeline onNotify={push} lanes={lanes} /></Boundary>
       </div>
       <IssuesDrawer open={issuesOpen} onClose={() => setIssuesOpen(false)} validation={validation} manifest={manifest} onNavigate={navigate} />
       <ExportDialog

@@ -7,6 +7,11 @@ import { formatSeconds, formatTimecode, segmentEditedRanges, totalFrames } from 
 
 export type LaneId = "cuts" | "scenes" | "captions" | "sounds" | "camera" | "transitions";
 export const LANE_ORDER: readonly LaneId[] = ["cuts", "scenes", "captions", "sounds", "camera", "transitions"];
+/** What stays of the timeline while a tab that needs the height is open. */
+export const STRIP_LANES: readonly LaneId[] = ["cuts", "scenes"];
+const LANE_OF: Record<SelectionTarget["kind"], LaneId> = { segment: "cuts", scene: "scenes", word: "captions", sound: "sounds", camera: "camera", transition: "transitions", layoutTransition: "transitions" };
+/** Whether these lanes show a selected item. A key must not delete what nobody sees. */
+export const onLanes = ({ kind }: SelectionTarget, lanes: readonly LaneId[]): boolean => lanes.includes(LANE_OF[kind]);
 export const LANE_TITLES: Record<LaneId, string> = {
   cuts: "القص", scenes: "المشاهد", captions: "الكابشن", sounds: "الصوت", camera: "الكاميرا", transitions: "الانتقالات",
 };

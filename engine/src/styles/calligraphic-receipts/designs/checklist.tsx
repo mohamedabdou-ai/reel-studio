@@ -1,7 +1,8 @@
 import {DesignText} from '../../../style-kit/digits';
 import React from 'react';
 import {useCurrentFrame} from 'remotion';
-import {C, X1, AXIS, useInkLayout, Parchment, InkBlock, BrushRule, Tick, Receipt, mono, naskh, PAD, Kicker} from './kit';
+import {measure} from '../../../core/type';
+import {C, X1, AXIS, useInkLayout, Parchment, InkBlock, BrushRule, Tick, Receipt, mono, naskh, FONT, PAD, Kicker} from './kit';
 import type {RRow} from './kit';
 
 import type {FamilyDesignProps} from '../../family-designs';
@@ -17,7 +18,10 @@ export const Checklist: React.FC<FamilyDesignProps> = ({scene}) => {
   const n = d.items.length;
   const L = inkLayout(d.title, [{lines: 1, size: 122, min: 96, lh: 1.2}, {lines: 2, size: 108, min: 76, lh: 1.2}]);
   const top = 338, ruleTop = top + L.lines.length * L.box + 8, recTop = ruleTop + 58;
-  const rowH = n >= 4 ? 100 : 128;
+  const rowH = n >= 4 ? 100 : 128, labelMax = n >= 4 ? 44 : 50;
+  // The label ends before the mark on its row.
+  const labelW = 660 - 2 * PAD - 18 - (missing ? 39 + Math.ceil(measure(copy.label('missing'), {fontFamily: FONT.naskh, fontSize: 40, fontWeight: 700}).width) : 72);
+  const labelSize = (text: string) => Math.max(34, Math.min(labelMax, Math.floor(labelMax * labelW / Math.max(1, measure(text, {fontFamily: FONT.naskh, fontSize: labelMax, fontWeight: 700}).width))));
   const done = missing ? 0 : d.items.filter((it) => f >= it.atFrame + 10).length;
   const rows: RRow[] = [
     {h: 60, at: d.items[0].atFrame - 6, node: <div style={{height: 60, padding: `0 ${PAD}px`, display: 'flex', alignItems: 'center', direction: copy.dir, justifyContent: 'space-between'}}>
@@ -26,7 +30,7 @@ export const Checklist: React.FC<FamilyDesignProps> = ({scene}) => {
   d.items.forEach((it) => {
     rows.push({h: rowH, at: it.atFrame, node: <div style={{height: rowH, padding: `0 ${PAD}px`, display: 'flex', alignItems: 'center', direction: copy.dir, gap: 18, borderTop: `3px dashed rgba(46,32,25,0.34)`, boxSizing: 'border-box'}}>
       <div style={{flex: 1, minWidth: 0}}>
-        <div style={naskh(n >= 4 ? 44 : 50, {whiteSpace: 'nowrap', color: missing ? C.inkSoft : C.ink, lineHeight: n >= 4 ? '54px' : '62px'})}>{it.label}</div>
+        <div style={naskh(labelSize(it.label), {whiteSpace: 'nowrap', color: missing ? C.inkSoft : C.ink, lineHeight: n >= 4 ? '54px' : '62px'})}>{it.label}</div>
         <div style={naskh(n >= 4 ? 30 : 32, {fontWeight: 400, color: C.inkSoft, whiteSpace: 'nowrap', lineHeight: n >= 4 ? '36px' : '42px'})}>{it.detail}</div>
       </div>
       {missing

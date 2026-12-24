@@ -10,7 +10,7 @@ import {CARD, CW, HtPattern, INK, LIME, MIS, PAPER, RED, SANS, W, X0, X1, Ground
 import {STRIP_H, Settled, UnitStrip, ZONE_BOTTOM, ZONE_TOP, decimalsOf, fixed, numberPlan, PrintedNumber} from './family-parts';
 
 type Variant<K extends FiguresData['variant']> = Extract<FiguresData, {variant: K}>;
-const HEAD_GAP = 34, UNIT_GAP = 24, DIGIT_BAND = 0.57, STICKER_EDGE = 828;
+const HEAD_GAP = 34, UNIT_GAP = 24, STICKER_EDGE = 828;
 const count = Easing.bezier(0.2, 0.8, 0.2, 1);
 const between = (v: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, v));
 
@@ -27,15 +27,15 @@ const HeadLine: React.FC<{head: Head; text?: string; top: number}> = ({head, tex
   head && text ? <Headline text={text} top={top} width={head.width} right={head.right} size={head.size} min={70} lines={head.lines} at={0} stagger={5}/> : null;
 
 const Counter: React.FC<{d: Variant<'counter'>}> = ({d}) => {
-  const {copy, HEAD, weight} = useDesign();
+  const {copy, HEAD, weight, band} = useDesign(), digits = band();
   const shown = useDesignText();
   const f = useCurrentFrame();
   const head = useHead(d, 124, 3);
   const plan = numberPlan(d.value, d.from ?? 0, shown, c => widthOf(c, 100, HEAD, weight));
   const headH = head ? head.height + HEAD_GAP : 0, unitH = d.unit ? UNIT_GAP + STRIP_H : 0, padY = 52, slabW = CW - MIS;
   const avail = ZONE_BOTTOM - ZONE_TOP - headH - unitH;
-  const size = between(Math.min((slabW - 2 * 44 - 30) * 100 / plan.total, (avail - 2 * padY) / DIGIT_BAND, 600), 100, 600);
-  const slabH = Math.round(DIGIT_BAND * size + 2 * padY);
+  const size = between(Math.min((slabW - 2 * 44 - 30) * 100 / plan.total, (avail - 2 * padY) / digits.height, 600), 100, 600);
+  const slabH = Math.round(digits.height * size + 2 * padY);
   const top = ZONE_TOP + (ZONE_BOTTOM - ZONE_TOP - (headH + slabH + unitH)) / 2;
   const slabTop = top + headH, land = 36;
   const roll = ramp(f, 4, 32, count), punch = slam(f, land, 1.06);
@@ -68,7 +68,7 @@ const TicketFace: React.FC<{w: number; h: number; stub: number; border: number; 
 };
 
 const Slot: React.FC<{d: Variant<'slot'>}> = ({d}) => {
-  const {HEAD, weight} = useDesign();
+  const {HEAD, weight, band} = useDesign(), digits = band();
   const shown = useDesignText();
   const f = useCurrentFrame(), {fps} = useVideoConfig();
   const head = useHead(d, 124, 3);
@@ -81,8 +81,8 @@ const Slot: React.FC<{d: Variant<'slot'>}> = ({d}) => {
   const tw = Math.min(Math.floor((rowMax - (perRow - 1) * GAP) / perRow), 340);
   const chrome = 2 * PLATE + MIS + (rows - 1) * GAP;
   const thMax = Math.floor((ZONE_BOTTOM - ZONE_TOP - headH - unitH - chrome) / rows);
-  const size = between(Math.min((tw - 2 * BORDER - 2) * 100 / cell, (thMax - STUB - 90) / DIGIT_BAND, 420), 80, 420);
-  const th = Math.round(rows === 1 ? between(DIGIT_BAND * size + 120 + STUB, 300, Math.min(340, thMax)) : thMax);
+  const size = between(Math.min((tw - 2 * BORDER - 2) * 100 / cell, (thMax - STUB - 90) / digits.height, 420, 420 * 0.57 / digits.height), 80, 420);
+  const th = Math.round(rows === 1 ? between(digits.height * size + 120 + STUB, 300, Math.min(340, thMax)) : thMax);
   const body = th - STUB - BORDER - 6;
   const plateH = rows * th + (rows - 1) * GAP + 2 * PLATE;
   const total = headH + plateH + MIS + unitH;
@@ -106,7 +106,7 @@ const Slot: React.FC<{d: Variant<'slot'>}> = ({d}) => {
           <div aria-label={digit} style={{position: 'absolute', left: BORDER, top: BORDER, width: tw - 2 * BORDER, height: body, overflow: 'hidden', direction: 'ltr'}}>
             <div style={{transform: `translateY(${-pos * body}px)`}}>
               {Array.from({length: 41}, (_, k) => <div key={k} style={{position: 'relative', height: body}}>
-                <div style={{position: 'absolute', left: 0, right: 0, top: body / 2 - 0.405 * size, textAlign: 'center', fontFamily: HEAD, fontWeight: weight, fontSize: size, lineHeight: 1, color: INK}}>{shown(k % 10)}</div>
+                <div style={{position: 'absolute', left: 0, right: 0, top: body / 2 - digits.middle * size, textAlign: 'center', fontFamily: HEAD, fontWeight: weight, fontSize: size, lineHeight: 1, color: INK}}>{shown(k % 10)}</div>
               </div>)}
             </div>
           </div>
@@ -119,7 +119,7 @@ const Slot: React.FC<{d: Variant<'slot'>}> = ({d}) => {
 };
 
 const Bars: React.FC<{d: Variant<'bars'>}> = ({d}) => {
-  const {copy, HEAD, weight, fit} = useDesign();
+  const {copy, HEAD, weight, fit, band} = useDesign(), digits = band();
   const shown = useDesignText();
   const f = useCurrentFrame(), {fps} = useVideoConfig();
   const n = d.bars.length;
@@ -159,7 +159,7 @@ const Bars: React.FC<{d: Variant<'bars'>}> = ({d}) => {
           <div style={{position: 'absolute', [copy.side]: 0, bottom: 0, width: len, height: barH * 0.36, backgroundImage: dotTile(3.3, tone.band), backgroundSize: '20px 20px'}}/>
         </div>
         <Slam at={land} from={1.6} origin="50% 50%" style={{position: 'absolute', left: mx(xb - len - 22 - stampW, stampW), top: y, width: stampW, height: barH}}>
-          <div style={{position: 'absolute', left: 0, right: 0, top: barH / 2 - 0.405 * stampSize, textAlign: 'right', direction: 'ltr', fontFamily: HEAD, fontWeight: weight, fontSize: stampSize, lineHeight: 1, whiteSpace: 'nowrap', color: INK}}>{texts[i]}</div>
+          <div style={{position: 'absolute', left: 0, right: 0, top: barH / 2 - digits.middle * stampSize, textAlign: 'right', direction: 'ltr', fontFamily: HEAD, fontWeight: weight, fontSize: stampSize, lineHeight: 1, whiteSpace: 'nowrap', color: INK}}>{texts[i]}</div>
         </Slam>
       </React.Fragment>;
     })}
@@ -176,7 +176,7 @@ const sector = (cx: number, cy: number, r0: number, r1: number, turn: number) =>
 };
 
 const Ring: React.FC<{d: Variant<'ring'>}> = ({d}) => {
-  const {copy, HEAD, weight, fit} = useDesign();
+  const {copy, HEAD, weight, fit, band} = useDesign(), digits = band();
   const shown = useDesignText();
   const f = useCurrentFrame();
   const head = useHead(d, 118, 3);
@@ -189,10 +189,10 @@ const Ring: React.FC<{d: Variant<'ring'>}> = ({d}) => {
   const holeW = 2 * rIn, showMax = d.max !== 100;
   const unit = d.unit ? fit(d.unit, {width: holeW * 0.72, size: 40, min: 26, lines: 2, family: SANS, weight: 900}) : null;
   const unitH = unit ? unit.lines.length * unit.box + 16 : 0, unitW = unit ? Math.max(...unit.lines.map(line => widthOf(line, unit.size, SANS, 900))) + 32 : 0;
-  const stack = (n: number) => DIGIT_BAND * n + (showMax ? 0.36 * n + 6 : 0) + (unit ? unitH + 18 : 0);
+  const stack = (n: number) => digits.height * n + (showMax ? 0.36 * n + 6 : 0) + (unit ? unitH + 18 : 0);
   let size = Math.min(holeW * 0.84 * 100 / plan.total, 300);
   while (stack(size) > holeW * 0.72 && size > 60) size *= 0.96;
-  const stackH = stack(size), stackTop = cy - stackH / 2, numberH = DIGIT_BAND * size + 20;
+  const stackH = stack(size), stackTop = cy - stackH / 2, numberH = digits.height * size + 20;
   return <>
     <HeadLine head={head} text={d.label} top={ZONE_TOP}/>
     <svg width={W} height={1920} style={{position: 'absolute', left: 0, top: 0, overflow: 'visible'}}>
@@ -208,7 +208,7 @@ const Ring: React.FC<{d: Variant<'ring'>}> = ({d}) => {
     <div style={{position: 'absolute', left: cx - holeW / 2, top: stackTop - 10, width: holeW, height: stackH + 20, transform: punch.on ? `translate(${punch.dx}px, ${punch.dy}px) scale(${punch.scale})` : undefined}}>
       <div style={{position: 'absolute', left: 0, top: 0, width: holeW, height: numberH}}>
         <PrintedNumber id="kp-ring-num" chars={plan.at(roll)} widths={plan.widths} size={size} width={holeW} height={numberH} ht={0} progress={roll}/></div>
-      {showMax ? <div style={{position: 'absolute', left: 0, right: 0, top: 10 + DIGIT_BAND * size + 6, textAlign: 'center', direction: 'ltr', fontFamily: HEAD, fontWeight: weight, fontSize: 0.3 * size, lineHeight: 1.2, color: INK, opacity: ramp(f, land - 6, 8)}}>/ {shown(String(d.max))}</div> : null}
+      {showMax ? <div style={{position: 'absolute', left: 0, right: 0, top: 10 + digits.height * size + 6, textAlign: 'center', direction: 'ltr', fontFamily: HEAD, fontWeight: weight, fontSize: 0.3 * size, lineHeight: 1.2, color: INK, opacity: ramp(f, land - 6, 8)}}>/ {shown(String(d.max))}</div> : null}
       {unit ? <Slam at={28} from={1.3} style={{position: 'absolute', left: (holeW - unitW) / 2, top: 10 + stackH - unitH, width: unitW, height: unitH}}>
         <div style={{width: unitW, height: unitH, background: INK, boxShadow: `${-MIS / 2}px ${MIS / 2}px 0 ${LIME}`, color: PAPER, direction: copy.dir, textAlign: 'center', fontFamily: SANS, fontWeight: 900, fontSize: unit.size, padding: '8px 0', boxSizing: 'border-box'}}>
           {unit.lines.map((line, k) => <div key={k} style={{height: unit.box, lineHeight: `${unit.box}px`, whiteSpace: 'pre'}}>{line}</div>)}</div>

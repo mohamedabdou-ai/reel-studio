@@ -126,6 +126,7 @@ Remove all of this before the first commit. The history check keeps a leaked lin
 
 - [ ] `node --test tests/*.test.mjs` passes: registry, baselines, documents, cards and sound.
 - [ ] `node engine/node_modules/typescript/bin/tsc --project engine/tsconfig.json --noEmit` passes.
+- [ ] The style's shapes are in the editor's scene library: `node scripts/library-check.mjs --project Projects/<slug>/edit.json --styles <id> --limits` measures them and finds no fault, and every card in the pictures it writes was looked at. A style that draws the shared scene families itself also joins `FULL` in `scripts/lib/library-check-limits.mjs`.
 - [ ] `node scripts/style-docs.mjs --check` passes, and `node scripts/sync-assistant-guides.mjs --check` passes when the skill changed.
 - [ ] Render stills of every own scene family and of a shared family in Arabic and in Latin text with digits, and inspect the actual frames with [VISUAL-REVIEW.md](VISUAL-REVIEW.md).
 - [ ] Show the fast preview to the creator and review the real video and sound, not only the logs.

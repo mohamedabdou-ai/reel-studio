@@ -137,7 +137,7 @@
         },
         {
           "path": "engine/src/arabic-type/scene.tsx",
-          "sha256": "9cda85e5aee91804ae056c5ee0f047f97b31cc21057d2bf6a25c556d6dc90451"
+          "sha256": "be7930ee185518e7d28a377998bf3cd777be69909114c2400891bbf8431042f7"
         }
       ]
     },
@@ -211,7 +211,7 @@
         },
         {
           "path": "engine/src/arabic-type/scene.tsx",
-          "sha256": "9cda85e5aee91804ae056c5ee0f047f97b31cc21057d2bf6a25c556d6dc90451"
+          "sha256": "be7930ee185518e7d28a377998bf3cd777be69909114c2400891bbf8431042f7"
         }
       ]
     },
@@ -1177,7 +1177,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -1246,7 +1246,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -1316,7 +1316,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -1390,7 +1390,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -1461,7 +1461,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -1531,7 +1531,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -2482,7 +2482,7 @@
         },
         {
           "path": "engine/src/creative-kit/scenes.tsx",
-          "sha256": "b65feba99902ed0a47691f6992be19d3a01d8b3d4ecd4064db5bc1a6c372e059"
+          "sha256": "fa582a385d27effe1a7351a1e63308a1edcd0cc519fd4b1d14298bfffaec8762"
         },
         {
           "path": "engine/src/styles/calligraphic-receipts/designs/index.ts",
@@ -2652,7 +2652,7 @@
         },
         {
           "path": "engine/src/creative-kit/scenes.tsx",
-          "sha256": "b65feba99902ed0a47691f6992be19d3a01d8b3d4ecd4064db5bc1a6c372e059"
+          "sha256": "fa582a385d27effe1a7351a1e63308a1edcd0cc519fd4b1d14298bfffaec8762"
         },
         {
           "path": "engine/src/styles/kinetic-paper/designs/index.ts",
@@ -2732,7 +2732,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/styles/liquid-glass/designs/index.ts",
@@ -2812,7 +2812,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/styles/magazine-interview/designs/index.ts",
@@ -3070,7 +3070,7 @@
         },
         {
           "path": "engine/src/creative-kit/scenes.tsx",
-          "sha256": "b65feba99902ed0a47691f6992be19d3a01d8b3d4ecd4064db5bc1a6c372e059"
+          "sha256": "fa582a385d27effe1a7351a1e63308a1edcd0cc519fd4b1d14298bfffaec8762"
         },
         {
           "path": "instructions/styles/paper-collage.md",
@@ -3150,7 +3150,7 @@
         },
         {
           "path": "engine/src/creative-kit/scenes.tsx",
-          "sha256": "b65feba99902ed0a47691f6992be19d3a01d8b3d4ecd4064db5bc1a6c372e059"
+          "sha256": "fa582a385d27effe1a7351a1e63308a1edcd0cc519fd4b1d14298bfffaec8762"
         },
         {
           "path": "instructions/styles/section-deck.md",
@@ -3220,7 +3220,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -3290,7 +3290,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",
@@ -3361,7 +3361,7 @@
         },
         {
           "path": "engine/src/creative-kit/semantic/scenes.tsx",
-          "sha256": "5dd920c7e640f2d529a37060448bb31b8d18d129d156b4c14ae4af3787ee2de5"
+          "sha256": "c8bd50e0efe7b84733be23a521691379a9f75abdafb1243f1247aebd1eb2abe2"
         },
         {
           "path": "engine/src/prepared-edit/schema.ts",

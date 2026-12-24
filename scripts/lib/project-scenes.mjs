@@ -9,6 +9,11 @@ const ENGINE=path.join(ROOT,'engine'),engineRequire=createRequire(path.join(ENGI
 const within=(parent,file)=>{const rel=path.relative(parent,file);return rel===''||(!rel.startsWith('..')&&!path.isAbsolute(rel));};
 const VIDEO_COMPONENTS=new Set(['OffthreadVideo','Video','Html5Video']);
 const VIDEO_GUIDANCE='Project scenes cannot mount video directly. Add a "clip" field to the scene contract and draw it with SceneClip from "@reel-studio/core/clip", so the file is hashed, probed and checked.';
+// Matches the resolved file, so a relative path and a package installed inside the project count too.
+const GSAP_PACKAGE=/[\\/]node_modules[\\/](?:gsap|@remotion[\\/]gsap)[\\/]/i;
+// Every GSAP file carries this line, so a copy under another name is found too. A guardrail for honest projects, not a sandbox.
+const GSAP_NOTICE='Subject to the terms at https://gsap.com/standard-license';
+const GSAP_GUIDANCE='Project scenes reach GSAP only through useGsapTimeline from "@reel-studio/core/gsap-timeline", so the video frame moves every animation. On its own GSAP runs on the clock and each render differs.';
 const nameOf=node=>node?.name??node?.value;
 /** Direct uses of Remotion's video components or @remotion/media in a project file. A guardrail for authored code, not a sandbox. */
 function videoUses(tree){
@@ -115,6 +120,7 @@ export async function projectSceneBuild(edit){
         if(args.path.startsWith('http:')||args.path.startsWith('https:')||args.path.startsWith('node:'))return {errors:[{text:'Project scene imports must be local browser modules'}]};
         const resolved=await build.resolve(args.path,{kind:args.kind,resolveDir:args.resolveDir,pluginData:{checked:true}});
         if(resolved.errors.length)return resolved;
+        if(within(projectRoot,args.importer)&&GSAP_PACKAGE.test(resolved.path))return {errors:[{text:GSAP_GUIDANCE}]};
         if(!within(projectRoot,resolved.path)&&!within(path.join(ENGINE,'src'),resolved.path)&&!within(path.join(ENGINE,'node_modules'),resolved.path)&&!sharedMetadata.has(resolved.path))return {errors:[{text:'Project scene import is outside the allowed project and engine modules'}]};
         // The analysis hashes project and engine sources only. Installed packages stay unbundled, so their own imports (for example node: modules inside @remotion/media) cannot break it.
         return {path:resolved.path,namespace:resolved.namespace,external:resolved.external||within(path.join(ENGINE,'node_modules'),resolved.path)};
@@ -128,6 +134,7 @@ export async function projectSceneBuild(edit){
     if(within(path.join(ENGINE,'node_modules'),absolute)||mutableRegistries.has(absolute))continue;
     await checkedPath(relative,{mustExist:true});
     const bytes=await fs.readFile(absolute);files.push({path:relative,sha256:createHash('sha256').update(bytes).digest('hex')});
+    if(within(projectRoot,absolute)&&bytes.includes(GSAP_NOTICE))throw new Error(`${GSAP_GUIDANCE} (${relative})`);
     if(within(projectRoot,absolute)&&/\.[cm]?[jt]sx?$/.test(absolute))staticImports(absolute,bytes.toString('utf8'));
   }
   const hash=digest({metadata,files});

@@ -1,5 +1,6 @@
 import React from "react";
 import { useVideoConfig } from "remotion";
+import { contrastRatio } from "../core/chapters";
 import { EASE, mix, px, useClock, useRamp } from "../core/motion";
 import { FRAME } from "../core/safe";
 import { cardLabel } from "./labels";
@@ -608,6 +609,12 @@ export const FollowScene: React.FC<FamilyProps<FollowData>> = ({
     <Scene {...options} caption={copy.caption}>
       {({ theme, geometry: g, motion }) => {
         const handleHeight = g.compact ? 73 : 96;
+        // A boxless style has no pill, so the handle stands on the page colour. There the pill's own ink stays only where it can be read.
+        const onPage = theme.grammar?.caption === "boxless";
+        const handleInk =
+          onPage && contrastRatio(theme.pillText, theme.background) < 2.5
+            ? theme.text
+            : theme.pillText;
         return (
           <>
             <SceneHeader
@@ -632,10 +639,7 @@ export const FollowScene: React.FC<FamilyProps<FollowData>> = ({
                   width: g.width - 48,
                   height: handleHeight,
                   borderRadius: theme.grammar ? 2 : 18,
-                  background:
-                    theme.grammar?.caption === "boxless"
-                      ? theme.background
-                      : theme.pill,
+                  background: onPage ? theme.background : theme.pill,
                   display: "flex",
                   alignItems: "center",
                   justifyContent: "center",
@@ -650,7 +654,7 @@ export const FollowScene: React.FC<FamilyProps<FollowData>> = ({
                   min={25}
                   lines={1}
                   align="center"
-                  color={theme.pillText}
+                  color={handleInk}
                 />
               </div>
               <div

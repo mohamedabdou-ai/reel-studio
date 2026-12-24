@@ -84,7 +84,7 @@ const echoLayerHarness=()=>{
   const run=(times)=>{
     globalThis.document={createElement(tag){assert.equal(tag,'canvas');const scratch={width:300,height:150};const ctx=makeContext(scratch,true);scratch.getContext=()=>ctx;allocations.push(scratch);return scratch;}};
     try {for(const t of times){
-      const p={text:'one two',font:'Alexandria',size:40,ink:'#fff',accent:'#fc0',fps:30,durationInFrames:240,width:canvas.width,height:canvas.height,look:{echoFill:true}};
+      const p={text:'أول آخر',font:'Alexandria',size:40,ink:'#fff',accent:'#fc0',fps:30,durationInFrames:240,width:canvas.width,height:canvas.height,look:{echoFill:true}};
       EchoStack(p).props.draw(main,t,p);
     }}finally{if(documentBefore===undefined)delete globalThis.document;else globalThis.document=documentBefore;}
   };

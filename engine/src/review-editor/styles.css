@@ -13,6 +13,7 @@
 
 /* ------------------------------------------------------------------ layout */
 /* minmax(0, 1fr) columns: without it the implicit auto column grows to the timeline canvas width (a zoom would then feed back into the measured width) */
+.rv-app.rv-strip { --rv-tl-h: 122px; }
 .rv-shell { height: 100%; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto minmax(0, 1fr) var(--rv-tl-h); }
 .rv-shell > * { min-width: 0; }
 .rv-banners { display: flex; flex-direction: column; }

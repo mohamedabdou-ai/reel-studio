@@ -30,10 +30,10 @@ type Spec =
 type Mark = {o: number; y: number; w: number; h: number};
 /** `o` is the offset from the start edge of the content area (the right edge for Arabic). */
 type Placed = {i: number; spec: Spec; mark?: Mark; o: number; y: number; w: number; h: number};
-type Ctx = {fit: ReturnType<typeof useDesign>['fit']; canFit: ReturnType<typeof useDesign>['canFit']; HEAD: string; weight: number; shown: (t: string | number) => string};
+type Ctx = {fit: ReturnType<typeof useDesign>['fit']; canFit: ReturnType<typeof useDesign>['canFit']; HEAD: string; weight: number; band: ReturnType<ReturnType<typeof useDesign>['band']>; shown: (t: string | number) => string};
 
 const measure = (block: ProofBlock, w: number, s: number, page: ProofScreenData['page'], compact: boolean, reply: boolean, ctx: Ctx): {spec: Spec; mark?: Mark; w: number; h: number} => {
-  const {fit, canFit, HEAD, weight, shown} = ctx, sz = (n: number) => Math.round(n * s);
+  const {fit, canFit, HEAD, weight, band, shown} = ctx, sz = (n: number) => Math.round(n * s);
   // Body copy is wrapped at the biggest size, then narrowed while the line count holds, so no line ends on a lone word.
   const body = (text: string, width: number, size: number, min = 42, lines = 9) => {
     const o = {size, min, lines, family: SANS, weight: 800, lh: 1.4};
@@ -53,7 +53,9 @@ const measure = (block: ProofBlock, w: number, s: number, page: ProofScreenData[
       // A heading stays on one line whenever its type can stay poster-sized.
       const one = {width: w - 16, size: sz(92), min: 64, lines: 1};
       const t = canFit(block.text, one) ? fit(block.text, one) : fit(block.text, {width: w - 16, size: sz(92), min: 60, lines: 3});
-      return {spec: {kind: 'heading', t}, mark: {o: 0, y: 4, w: Math.min(w, span(t)), h: t.lines.length * t.box}, w, h: t.lines.length * t.box + sz(10) + 22};
+      // The dots of another font's letters reach the top of their line, so its marker starts higher.
+      const lift = HEAD === 'Lalezar' ? 0 : Math.round(t.size * 0.2);
+      return {spec: {kind: 'heading', t}, mark: {o: 0, y: 4 - lift, w: Math.min(w, span(t)), h: t.lines.length * t.box + lift}, w, h: t.lines.length * t.box + sz(10) + 22};
     }
     case 'text': {
       if (page === 'chat') {
@@ -68,12 +70,12 @@ const measure = (block: ProofBlock, w: number, s: number, page: ProofScreenData[
       const plan = numberPlan(block.value, block.value, shown, c => widthOf(c, 100, HEAD, weight));
       if (compact) {
         const label = block.text ? fit(block.text, {width: w - 40, size: sz(40), min: 34, lines: 2, family: SANS, weight: 900}) : undefined;
-        const size = Math.min((w - 40 - 40) * 100 / plan.total, sz(124)), slabH = Math.round(0.57 * size + 52);
+        const size = Math.min((w - 40 - 40) * 100 / plan.total, sz(124)), slabH = Math.round(band.height * size + 52);
         return {spec: {kind: 'stat', plan, size, slabW: w - 40, slabH, label, compact}, mark: label ? {o: 16, y: 19, w: Math.min(w - 32, span(label)), h: label.lines.length * label.box} : undefined, w, h: 22 + (label ? label.lines.length * label.box + 12 : 0) + slabH + 22 + 10};
       }
       const slabW = block.text ? Math.round(w * 0.46) : w - 44;
       const label = block.text ? fit(block.text, {width: w - slabW - 3 * 22, size: sz(46), min: 38, lines: 3, family: SANS, weight: 900}) : undefined;
-      const size = Math.min((slabW - 40) * 100 / plan.total, sz(150)), slabH = Math.round(0.57 * size + 52);
+      const size = Math.min((slabW - 40) * 100 / plan.total, sz(150)), slabH = Math.round(band.height * size + 52);
       const h = Math.max(slabH, label ? label.lines.length * label.box : 0) + 44 + 10;
       return {spec: {kind: 'stat', plan, size, slabW, slabH, label, compact}, mark: label ? {o: 27 + slabW + 22, y: (h - label.lines.length * label.box) / 2, w: Math.min(w - slabW - 3 * 22, span(label)), h: label.lines.length * label.box} : undefined, w, h};
     }
@@ -163,7 +165,7 @@ const FrameStroke: React.FC<{w: number; h: number; at: number}> = ({w, h, at}) =
 };
 
 const Body: React.FC<{p: Placed; id: string; flipped: boolean}> = ({p, id, flipped}) => {
-  const {copy, HEAD, weight} = useDesign();
+  const {copy, HEAD, weight, band} = useDesign();
   const {spec, w, h} = p;
   const common = {direction: copy.dir, textAlign: copy.align} as const;
   const lines = (t: Fit, color = INK) => t.lines.map((line, k) => <div key={k} style={{height: t.box, lineHeight: `${t.box}px`, whiteSpace: 'pre', color}}>{line}</div>);
@@ -185,7 +187,7 @@ const Body: React.FC<{p: Placed; id: string; flipped: boolean}> = ({p, id, flipp
     case 'row': return <div style={{position: 'absolute', inset: 0, background: CARD, border: `5px solid ${INK}`, boxSizing: 'border-box', padding: '0 24px', display: 'flex', alignItems: 'center', gap: 24, ...common}}>
       <div style={{flex: 1, fontFamily: SANS, fontWeight: 800, fontSize: spec.t.size, color: INK}}>{lines(spec.t)}</div>
       {spec.value !== undefined ? <div style={{width: spec.chipW, height: spec.chipH, flex: 'none', background: LIME, border: `5px solid ${INK}`, boxSizing: 'border-box', position: 'relative', direction: 'ltr'}}>
-        <div style={{position: 'absolute', left: 0, right: 0, top: spec.chipH / 2 - 5 - 0.405 * spec.chipSize, textAlign: 'center', fontFamily: HEAD, fontWeight: weight, fontSize: spec.chipSize, lineHeight: 1, color: INK}}>{spec.value}</div></div> : null}</div>;
+        <div style={{position: 'absolute', left: 0, right: 0, top: spec.chipH / 2 - 5 - band().middle * spec.chipSize, textAlign: 'center', fontFamily: HEAD, fontWeight: weight, fontSize: spec.chipSize, lineHeight: 1, color: INK}}>{spec.value}</div></div> : null}</div>;
     case 'button': return <div style={{position: 'absolute', inset: 0}}>
       <div style={{position: 'absolute', left: -MIS, top: MIS, width: w, height: h, background: LIME}}/>
       <div style={{position: 'absolute', inset: 0, background: INK, display: 'flex', alignItems: 'center', justifyContent: 'center'}}>
@@ -209,13 +211,13 @@ const pageRows = (placed: Placed[]) => {
 };
 
 const Sheet: React.FC<{data: ProofScreenData}> = ({data}) => {
-  const {copy, HEAD, weight, fit, canFit} = useDesign();
+  const {copy, HEAD, weight, fit, canFit, band} = useDesign();
   const shown = useDesignText();
   const f = useCurrentFrame(), {fps} = useVideoConfig();
   const focus = data.focus ?? 0, zoom = ZOOM[data.path ?? 'tilt-in'];
   const chromeH = (data.title ? BAR_H : BAR_H_BARE) + (data.url ? URL_H : 0), room = (WINDOW_H - 2 * MARGIN) / zoom;
   const page = React.useMemo(() => {
-    const ctx: Ctx = {fit, canFit, HEAD, weight, shown};
+    const ctx: Ctx = {fit, canFit, HEAD, weight, band: band(), shown};
     for (const s of SCALES) { const l = layoutPage(data, s, ctx); if (chromeH + l.height <= room) return l; }
     return layoutPage(data, 1, ctx);
   }, [data, HEAD, copy.ar]);
@@ -252,7 +254,7 @@ const Sheet: React.FC<{data: ProofScreenData}> = ({data}) => {
         </div>
         {data.url ? <div style={{height: URL_H, borderBottom: `4px solid ${INK}`, display: 'flex', alignItems: 'center', gap: 14, padding: '0 28px', boxSizing: 'border-box'}}>
           <div style={{width: 18, height: 18, background: INK, flex: 'none'}}/>
-          <div style={{direction: 'ltr', fontFamily: MONO, fontWeight: 600, fontSize: 30, color: INK, whiteSpace: 'nowrap'}}><SafeWord text={data.url} width={SHEET_W - 28 * 2 - 40} size={30} family={MONO} weight={600}/></div></div> : null}
+          <div style={{direction: 'ltr', fontFamily: MONO, fontWeight: 600, fontSize: 30, color: INK, whiteSpace: 'nowrap'}}><SafeWord text={data.url} width={SHEET_W - 28 * 2 - 40} size={30} family={MONO} weight={600} ltr/></div></div> : null}
       </div>
       <div style={{position: 'absolute', left: 0, top: chromeH, width: SHEET_W, height: viewH - 4, overflow: 'hidden'}}>
         <div style={{position: 'absolute', inset: 0, transform: `translateY(${-scroll}px)`}}>

@@ -14,7 +14,7 @@ export const Follow: React.FC<FamilyDesignProps> = ({scene}) => {
   const f = useCurrentFrame();
   // Beats: 1 the account card prints, 2 the button waits and breathes, 3 tap: ripple and press, the stamp lands on the card, 4 the button flips to its followed state and the tick is drawn.
   const msg = inkLayout(d.message, [{family: FONT.naskh, weight: 700, width: 600, size: 58, min: 46, lines: 1, lh: 1.25}, {family: FONT.naskh, weight: 700, width: 600, size: 52, min: 36, lines: 2, lh: 1.22}]);
-  const hs = one(d.handle, {family: FONT.mono, weight: 600, width: 590, size: 150, min: 70});
+  const hs = one(d.handle, {family: FONT.mono, weight: 600, width: 590, size: 150, min: 28});
   const RW = 700, rl = AXIS - RW / 2, rt = 330;
   const H_HEAD = 96, H_DASH = 26, H_MSG = msg.lines.length * msg.box + 44, H_TOTAL = 238, H_STATUS = 120;
   const statusCy = rt + 24 + H_HEAD + H_DASH + H_MSG + H_DASH + H_TOTAL + H_STATUS / 2;

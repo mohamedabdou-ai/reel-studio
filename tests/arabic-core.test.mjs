@@ -12,9 +12,21 @@ const TATWEEL = 'ـ';
 const count = (text, ch = TATWEEL) => [...text].filter((c) => c === ch).length;
 
 test('the arabic core files exist where the spec puts them', () => {
-  for (const name of ['joining.ts', 'kashida.ts', 'segment.ts', 'shaping-fixes.ts', 'fonts.tsx', 'lint.ts', 'index.ts']) {
+  for (const name of ['joining.ts', 'kashida.ts', 'segment.ts', 'shaping-fixes.ts', 'word-order.ts', 'fonts.tsx', 'lint.ts', 'index.ts']) {
     assert.ok(existsSync(fileURLToPath(new URL(`../engine/src/arabic/${name}`, import.meta.url))), name);
   }
+});
+
+// ---- word order ----------------------------------------------------------------------------------------------
+
+test('a line is read from the left only when it is English, and the English words inside an Arabic line are told as names', async () => {
+  const {directionOf, namesIn} = await import(url('word-order'));
+  assert.deepEqual(['Claude Code', '10 Tools', 'جرّب Claude', 'مهام', '70%', '٧ مهام', ''].map(directionOf), ['ltr', 'ltr', 'rtl', 'rtl', 'rtl', 'rtl', 'rtl']);
+  // The places of the first and the last word of each name of two words or more. A number belongs to the name it follows, as the browser reads it.
+  for (const [line, names] of [
+    ['جرّب Claude Code اليوم', [[1, 2]]], ['Claude Code أسرع', [[0, 1]]], ['جرّب Claude اليوم', []], ['ابدأ بالأهم اليوم', []], ['', []], ['Meta Business Suite أو Google Ads', [[0, 2], [4, 5]]],
+    ['مع Claude 5 الآن', [[1, 2]]], ['أفضل 10 Tools', []], ['Plan & Build معًا', [[0, 2]]], ['Claude ثم 5 مهام', []], ['Claude – أسرع', []],
+  ]) assert.deepEqual(namesIn(line.split(' ')), names, line);
 });
 
 // ---- joining -------------------------------------------------------------------------------------------------
@@ -470,7 +482,7 @@ test('the arabic index re-exports the whole core', async () => {
   try {
     const api = await bundleEngine(`export * from './engine/src/arabic/index.ts';`, {ssr: true});
     for (const name of ['joiningType', 'joinsForward', 'joinsBackward', 'graphemes', 'kashidaSlots', 'stretchWord', 'stretchLine', 'rasterLine',
-      'segmentBlobs', 'kashidaBar', 'typewriterSlice', 'rubaaFix', 'useFontsReady', 'perLetterLint']) assert.equal(typeof api[name], 'function', name);
+      'segmentBlobs', 'kashidaBar', 'typewriterSlice', 'rubaaFix', 'directionOf', 'namesIn', 'useFontsReady', 'perLetterLint']) assert.equal(typeof api[name], 'function', name);
   } finally {
     if (!hadDocument) delete globalThis.document;
   }

@@ -4,6 +4,7 @@ import type {EditorStore} from "../store.ts";
 import type {ProjectResponse} from "../types.ts";
 import {parseManifest} from "../validate.ts";
 import {fingerprint} from "./draft.ts";
+import {isEditableElement} from "./keymap.ts";
 
 export type ChangeKind = "cuts" | "captions" | "scenes" | "motion" | "sound" | "style" | "preview";
 export type LiveProjectStatus = {enabled: boolean; pending: boolean; changes: ChangeKind[]; updatedAt: number | null};
@@ -21,6 +22,10 @@ function changesBetween(before: ProjectResponse, next: ProjectResponse): ChangeK
   if (!next.needsPrepare && changed(before.plate, next.plate)) changes.push("preview");
   return changes;
 }
+
+/** Typing holds back an update from outside, so it never replaces what is being typed. A box that keeps its own words (`data-follow="free"`) does not need that. */
+export const holdsFollow = (element: (Parameters<typeof isEditableElement>[0] & { dataset?: { follow?: string } }) | null): boolean =>
+  isEditableElement(element) && element?.dataset?.follow !== "free";
 
 export function createProjectFollower(options: {
   store: EditorStore; initial: ProjectResponse; blocked: () => boolean;

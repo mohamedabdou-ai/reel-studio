@@ -68,13 +68,11 @@ export function numberPlan(value: number, from: number, shown: (t: string | numb
   return {widths, total: widths.reduce((a, b) => a + b, 0), at: (p: number) => pad(render(from + (value - from) * p))};
 }
 
-/** Digits of Lalezar sit between 0.12 and 0.69 of the em box; the baseline puts that band on the vertical centre of the svg. */
-const BAND_CENTER = 0.285;
-/** A number printed in ink with an offset halftone twin, drawn as svg text so each digit keeps its own cell. */
+/** A number printed in ink with an offset halftone twin, drawn as svg text so each digit keeps its own cell. Its baseline puts the digits on the vertical centre of the svg. */
 export const PrintedNumber: React.FC<{id: string; chars: (string | null)[]; widths: number[]; size: number; width: number; height: number; ht: number; color?: string; progress?: number}> = ({id, chars, widths, size, width, height, ht, color = INK, progress}) => {
-  const {HEAD, weight} = useDesign();
+  const {HEAD, weight, band} = useDesign();
   const total = widths.reduce((a, b) => a + b, 0) * size / 100;
-  const baseline = height / 2 + BAND_CENTER * size;
+  const baseline = height / 2 + band().rise * size;
   const off = Math.round(Math.max(12, Math.min(30, size * 0.06)));
   let x = (width - total) / 2;
   const cells: {c: string; cx: number}[] = [];

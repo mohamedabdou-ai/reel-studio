@@ -16,6 +16,15 @@ test('both editor CI lists include every magazine-system test exactly once',asyn
  }
 });
 
+test('both editor CI lists include every scene-library test on disk exactly once',async()=>{
+ const files=(await fs.readdir(path.join(ROOT,'tests'))).filter(name=>/^scene-library-.+\.test\.mjs$/.test(name)).map(name=>`tests/${name}`);
+ const workflow=await fs.readFile(path.join(ROOT,'.github/workflows/publication-check.yml'),'utf8');
+ const verify=await fs.readFile(path.join(ROOT,'scripts/verify-clean-install.mjs'),'utf8');
+ const commands=[workflow.match(/run: node --test --test-concurrency=1 ([^\r\n]+)/)[1],verify.slice(verify.indexOf("await run('editor-tests'"),verify.indexOf("await run('doctor-quick'"))];
+ assert.ok(files.length>=3,'the scene-library tests are on disk');
+ for(const file of files)for(const command of commands)assert.equal(command.split(file).length-1,1,`${file} must occur once in each editor test list`);
+});
+
 async function fixture(t) {
   const parent = path.join(ROOT, 'state', 'tmp', 'clean-install-tests');
   await fs.mkdir(parent, {recursive: true});
@@ -32,11 +41,12 @@ test('a fresh installation refuses inherited NODE_PATH packages', async t => {
   }, /NODE_PATH/);
 });
 
-test('a fresh installation refuses an ancestor package.json', async t => {
+test('a fresh installation allows an ancestor package.json without writing to the parent', async t => {
   const root = await fixture(t);
   await fs.writeFile(path.join(root, 'package.json'), '{}');
   const {assertFreshTarget} = await import('../scripts/lib/clean-install.mjs');
-  await assert.rejects(assertFreshTarget(path.join(root, 'target'), {nodePath: ''}), /package\.json/);
+  await assertFreshTarget(path.join(root, 'target'), {nodePath: ''});
+  assert.deepEqual(await fs.readdir(root), ['package.json']);
 });
 
 test('a fresh installation preserves an existing destination instead of clearing it', async t => {
