@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "edition": "4.2.0",
-  "engine": "1.6.0",
+  "edition": "4.2.1",
+  "engine": "1.6.1",
   "node": {
     "version": "22.20.0",
     "url": "https://nodejs.org/dist/v22.20.0/node-v22.20.0-win-x64.zip",
