@@ -4,7 +4,7 @@ import { sceneEnd } from "../ops/util.ts";
 import type { EditorStore } from "../store.ts";
 import type { Card } from "./cards.ts";
 import { linesOf, parseContent, rangeOf, sceneText, spokenText, trimWord, wordsOf, type Choice } from "./content.ts";
-import { memoryHolds, placeCard, restoreScene, type Edge, type Memory, type Placed } from "./place.ts";
+import { memoryHolds, placeCard, restoreScene, type Edge, type Memory, type Placed, type Taken } from "./place.ts";
 import { spotOf, stepTarget, targetAt, targetKey, targetsOf, type Target } from "./target.ts";
 import type { Base } from "./wall.ts";
 
@@ -62,6 +62,15 @@ function follow({ text, choice }: Draft, before: string, after: string, used: bo
   }
   return draft(now.map((line) => (old.includes(line) && mine[shown.indexOf(line)]) || line));
 }
+
+/** What two cards in a row took from the same original. An edge that could not return before the second one is still the original's, and may return later. */
+const alsoTaken = (now: Taken, first: Taken): Taken => {
+  const add = <T,>(items: readonly T[], more: readonly T[], key: (item: T) => unknown): T[] => [...items, ...more.filter((item) => !items.some((other) => key(other) === key(item)))];
+  return {
+    transitions: add(now.transitions, first.transitions, (item) => item.atFrame), layoutTransitions: add(now.layoutTransitions, first.layoutTransitions, (item) => item.atFrame),
+    joins: add(now.joins, first.joins, (item) => `${item.id}:${item.side}`), pip: now.pip ?? first.pip,
+  };
+};
 
 export function createSession(store: EditorStore): Session {
   /** The words written for a place, with what the place itself held and said then, whether a card put them there, and what the box said each time the place said something else since he last typed. */
@@ -168,7 +177,7 @@ export function createSession(store: EditorStore): Session {
       if (!placed.ok || deepEqual(placed.edit, edit())) return placed;
       const { scene } = placed, end = sceneEnd(scene), target: Target = { kind: "scene", id: scene.id };
       const original = held ? held.original : from.edit.scenes.find((item) => item.id === scene.id) ?? null;
-      const click: Click = { id: scene.id, original, placed: scene, taken: placed.taken, text: state.draft.text, removed: placed.removed, shown: true, sounds: original !== null && placed.edit.sounds.some((s) => s.atFrame >= scene.fromFrame && s.atFrame < end) };
+      const click: Click = { id: scene.id, original, placed: scene, taken: held ? alsoTaken(placed.taken, held.taken) : placed.taken, text: state.draft.text, removed: placed.removed, shown: true, sounds: original !== null && placed.edit.sounds.some((s) => s.atFrame >= scene.fromFrame && s.atFrame < end) };
       enter(placed.edit, click);
       mine(() => { store.apply(placed.edit, CLICK_LABEL, { coalesce: false }); store.select({ kind: "scene", id: scene.id }); });
       keep(target, state.draft); set({ target });

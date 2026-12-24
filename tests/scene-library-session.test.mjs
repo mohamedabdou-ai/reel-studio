@@ -300,3 +300,17 @@ test('restoring a Grid Glide scene cuts only the dip whose neighbour can no long
   assert.deepEqual(now().scenes, [joined.scenes[0], expected, neighbour]);
   store.undo(); assert.equal(now().scenes[1].family, 'process'); assert.deepEqual(session.back(), ['join']);
 });
+
+test('a second card on a scene remembers every edge the first one took, also while a neighbour is another scene', () => {
+  const {edit, store, session, now} = open({style: 'grid-glide', scenes: [['glide-lines', 150], ['glide-lines', 150], ['glide-lines', 150]], transitions: undefined});
+  const joined = structuredClone(edit);
+  for (const [i, side] of [[0, 'exit'], [1, 'enter'], [1, 'exit'], [2, 'enter']]) joined.scenes[i].data[side] = {kind: 'dip'};
+  const start = () => { store.replace(joined); store.select({kind: 'scene', id: joined.scenes[1].id}); session.write({text: TEXT}); assert.ok(session.use(card('process')).ok);
+    session.step(1); session.write({text: TEXT}); assert.ok(session.use(card('process')).ok); session.step(-1); assert.ok(session.use(card('statement')).ok); };
+  start(); const neighbour = now().scenes[2];
+  assert.deepEqual(session.back(), ['join'], 'the way back still leads to the scene');
+  const expected = structuredClone(joined.scenes[1]); expected.data.exit = {kind: 'cut'};
+  assert.deepEqual(now().scenes, [joined.scenes[0], expected, neighbour]);
+  start(); session.step(1); assert.ok(session.back()); session.step(-1);
+  assert.deepEqual(session.back(), [], 'with the neighbour back, both halves come back'); assert.deepEqual(now(), joined);
+});
