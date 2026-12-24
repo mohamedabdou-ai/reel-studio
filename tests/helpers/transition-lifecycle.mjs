@@ -2,10 +2,11 @@ import fs from 'node:fs';
 import path from 'node:path';
 import {createRequire} from 'node:module';
 import {fileURLToPath} from 'node:url';
+import {pinnedBrowserExe} from '../../scripts/lib/studio-lock.mjs';
 
 const root=fileURLToPath(new URL('../../',import.meta.url));
 const require=createRequire(new URL('../../engine/package.json',import.meta.url));
-export const lifecycleBrowser=path.join(root,'.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe');
+export const lifecycleBrowser=path.join(root,'.remotion',pinnedBrowserExe(root));
 
 // Real React commits/effects in the installed browser, with a fixed composition clock and simple host primitives.
 export async function transitionMountCounts(){

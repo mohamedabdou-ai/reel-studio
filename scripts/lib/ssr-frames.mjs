@@ -87,10 +87,11 @@ function withBrowserGlobals(run) {
 function inComposition(node, frame, durationInFrames) {
   const composition = {id: 'frame', component: () => null, durationInFrames, fps: 30, width: 1080, height: 1920, defaultProps: {}};
   const metadata = {durationInFrames, fps: 30, width: 1080, height: 1920, props: {}, defaultProps: {}};
+  // The composition goes outside the root contexts: they resolve the video config from it.
   return withBrowserGlobals(() => renderToStaticMarkup(
-    h(Internals.RemotionRootContexts, {frameState: {frame}, numberOfAudioTags: 0, logLevel: 'error', audioLatencyHint: 'interactive', videoEnabled: true, audioEnabled: true},
-      h(Internals.CanUseRemotionHooksProvider, null,
-        h(Internals.CompositionManager.Provider, {value: {compositions: [composition], folders: [], currentCompositionMetadata: metadata, currentAssetMetadata: null, canvasContent: {type: 'composition', compositionId: 'frame'}}}, node)))));
+    h(Internals.CompositionManager.Provider, {value: {compositions: [composition], folders: [], currentCompositionMetadata: metadata, currentAssetMetadata: null, canvasContent: {type: 'composition', compositionId: 'frame'}}},
+      h(Internals.RemotionRootContexts, {frameState: {frame}, numberOfAudioTags: 0, logLevel: 'error', audioLatencyHint: 'interactive', audioContextMode: 'suspend-when-idle', videoEnabled: true, audioEnabled: true},
+        h(Internals.CanUseRemotionHooksProvider, null, node)))));
 }
 
 export function renderScene(scene, style, frame, options = {}) {

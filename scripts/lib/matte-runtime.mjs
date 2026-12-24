@@ -16,6 +16,7 @@ import { requireFromEngine } from './bundle.mjs';
 import { ROOT, run, ffprobeJson, writeJson } from './media.mjs';
 import { checkedPath, externalFileSnapshot, fileSnapshot } from './job-paths.mjs';
 import { withOutputTransaction } from './delivery.mjs';
+import { pinnedBrowserExe } from './studio-lock.mjs';
 import {
   MATTE_SETTINGS, MATTE_VERSION, alphaEncodeArgs, alphaFromConfidence, decodeArgs, evenSize, foregroundRecord, matteKey, mattePaths,
   mergeArgs, pickPersonMask, planMatteRange, refineAlpha,
@@ -34,7 +35,6 @@ export const MATTE_MODEL = Object.freeze({
   homepage: PIN.homepage,
 });
 
-const BROWSER = ['engine', 'node_modules', '.remotion', 'chrome-headless-shell', 'win64', 'chrome-headless-shell-win64', 'chrome-headless-shell.exe'];
 const rel = (file) => path.relative(ROOT, file).split(path.sep).join('/');
 
 async function sha256Of(file) {
@@ -71,7 +71,7 @@ async function runtimeIdentity() {
   const pkg = JSON.parse(await fs.readFile(path.join(packageDir, 'package.json'), 'utf8'));
   if (pkg.version !== '1.0.1') throw new Error(`The person matte needs the pinned tasks-vision 1.0.1, found ${pkg.version}.`);
   const wasm = (await fs.readdir(path.join(packageDir, 'wasm'))).filter((name) => /\.(?:wasm|js)$/.test(name)).sort();
-  const browser = path.join(ROOT, ...BROWSER);
+  const browser = path.join(ROOT, 'engine/node_modules/.remotion', pinnedBrowserExe(ROOT));
   if (!existsSync(browser)) throw new Error('The studio browser (chrome-headless-shell) is not installed; run setup first.');
   return { packageDir, version: pkg.version, wasm, browser };
 }

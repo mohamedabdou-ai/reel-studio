@@ -151,6 +151,8 @@ export const PreviewPlayer: React.FC<{ project: ProjectResponse; guides: GuidesM
               initialFrame={Math.min(store.getSnapshot().playhead, durationInFrames - 1)}
               initiallyMuted={muted}
               style={{ width: "100%", height: "100%" }}
+              // The render draws effects with WebGL 2. Left on "auto", a browser with a graphics card would draw them with WebGPU and could differ.
+              preferredEffectBackend="webgl2"
               acknowledgeRemotionLicense
             />
           </Boundary>

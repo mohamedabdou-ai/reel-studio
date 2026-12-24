@@ -40,9 +40,9 @@ async function loadDesign(module,exportName) {
         globalThis.document={createElement:()=>({getContext:()=>null}),fonts:{forEach(visit){for(const family of LOADED_FAMILIES)visit({family,status:'loaded'});}}};
         globalThis.localStorage={getItem:()=>null,setItem(){}};
         try {
-          return renderToStaticMarkup(h(Internals.RemotionRootContexts,{frameState:{frame},numberOfAudioTags:0,logLevel:'error',audioLatencyHint:'interactive',videoEnabled:true,audioEnabled:true},
-            h(Internals.CanUseRemotionHooksProvider,null,
-              h(Internals.CompositionManager.Provider,{value:{compositions:[composition],folders:[],currentCompositionMetadata:metadata,currentAssetMetadata:null,canvasContent:{type:'composition',compositionId:'frame'}}},node))));
+          return renderToStaticMarkup(h(Internals.CompositionManager.Provider,{value:{compositions:[composition],folders:[],currentCompositionMetadata:metadata,currentAssetMetadata:null,canvasContent:{type:'composition',compositionId:'frame'}}},
+            h(Internals.RemotionRootContexts,{frameState:{frame},numberOfAudioTags:0,logLevel:'error',audioLatencyHint:'interactive',audioContextMode:'suspend-when-idle',videoEnabled:true,audioEnabled:true},
+              h(Internals.CanUseRemotionHooksProvider,null,node))));
         } finally {
           for(const [key,value] of Object.entries(before)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}
         }

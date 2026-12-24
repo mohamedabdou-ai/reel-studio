@@ -4,6 +4,7 @@ import {readFile} from 'node:fs/promises';
 import {existsSync} from 'node:fs';
 import path from 'node:path';
 import {ROOT} from '../scripts/lib/project-paths.mjs';
+import {pinnedBrowserExe} from '../scripts/lib/studio-lock.mjs';
 import {createFrameRenderer} from '../scripts/lib/ssr-frames.mjs';
 import {editManifestSchema} from '../engine/src/prepared-edit/schema.ts';
 import {setLook, lookResetPatch} from '../engine/src/review-editor/ops/look.ts';
@@ -121,7 +122,7 @@ test('library recommendations refuse stretch with static captions and retain it 
 });
 
 test('skins retain the left-to-right order of an English phrase inside Arabic', async (t) => {
-  const browserExecutable = path.join(ROOT, '.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe');
+  const browserExecutable = path.join(ROOT, '.remotion', pinnedBrowserExe(ROOT));
   if (!existsSync(browserExecutable)) return t.skip('Installed local Chromium is absent; never download for a test.');
   const {requireFromEngine} = await import('../scripts/lib/bundle.mjs');
   const browser = await requireFromEngine('@remotion/renderer').openBrowser('chrome', {browserExecutable, logLevel: 'error'});
@@ -326,7 +327,7 @@ test('a skin box wraps the moving word box and static styles keep refusing stret
 });
 
 test('in a real layout the spoken box wraps the moving word box and the gaps to its neighbours never change', async (t) => {
-  const browserExecutable = path.join(ROOT, '.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe');
+  const browserExecutable = path.join(ROOT, '.remotion', pinnedBrowserExe(ROOT));
   if (!existsSync(browserExecutable)) return t.skip('Installed local Chromium is absent; never download for a test.');
   const {requireFromEngine} = await import('../scripts/lib/bundle.mjs');
   const browser = await requireFromEngine('@remotion/renderer').openBrowser('chrome', {browserExecutable, logLevel: 'error'});

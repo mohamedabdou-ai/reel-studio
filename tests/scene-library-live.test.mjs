@@ -9,11 +9,12 @@ import {CARDS} from '../engine/src/review-editor/library/cards.ts';
 import {ROOT} from '../scripts/lib/job-paths.mjs';
 import {ratioOf} from '../scripts/lib/library-check-judge.mjs';
 import {openEditor} from '../scripts/lib/library-check-run.mjs';
+import {pinnedBrowserExe} from '../scripts/lib/studio-lock.mjs';
 import {libraryEdit, styleEdit} from './helpers/library-edits.mjs';
 
 const PROJECTS = path.join(ROOT, 'Projects'), groupOf = new Map(CARDS.map(({key, group}) => [key, group]));
 const WORDS = 'رتّبت 12 مهمة في 3 أيام\nاكتب المهام: في ورقة\nابدأ بالأهم: قبل الرسائل\nراجع مساءً: خمس دقائق';
-const browserExecutable = path.join(ROOT, '.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe');
+const browserExecutable = path.join(ROOT, '.remotion', pinnedBrowserExe(ROOT));
 const inBrowser = {skip: existsSync(browserExecutable) ? false : 'Installed local Chromium is absent; never download for a test.'};
 let editor, folder;
 test.before(async () => {

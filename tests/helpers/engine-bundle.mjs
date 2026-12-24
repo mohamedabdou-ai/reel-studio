@@ -120,7 +120,8 @@ export async function bundleEngine(entry, {ssr = false, media = false, plateStub
       {name:'source-overrides',setup(b){b.onLoad({filter:/./},({path:file})=>{const key=path.relative(ROOT,file).replaceAll('\\','/');return sourceOverrides[key]===undefined?undefined:{contents:sourceOverrides[key],loader:file.endsWith('tsx')?'tsx':'ts',resolveDir:path.dirname(file)};});}},
       ...(ssr ? [lockManifest(lock), ssrAdapters({media, plateStub, lottieStub, timeline})] : [lockManifest(lock)])],
   });
-  if (ssr) globalThis.document ??= {};
+  // @remotion/studio (for getStaticFiles) looks up its portal elements while it loads.
+  if (ssr) globalThis.document ??= {getElementById: () => null};
   const module = {exports: {}};
   new Function('require', 'module', 'exports', result.outputFiles[0].text)(engineRequire, module, module.exports);
   return module.exports;

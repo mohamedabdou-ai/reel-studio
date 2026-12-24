@@ -75,3 +75,17 @@ test('doctor refuses an editor bundle failure even when its engine packages reso
   assert.ok(result.failed.includes('editor'), 'compilation must be part of readiness');
   assert.equal(result.checks.editor.error, 'The editor entry cannot be bundled');
 });
+
+test('no studio bundle leaves the cache of Remotion on disk', async () => {
+  const scripts = path.join(ROOT, 'scripts');
+  const files = (await fs.readdir(scripts, {recursive: true})).filter((file) => file.endsWith('.mjs'));
+  let calls = 0;
+  for (const file of files) {
+    const source = await fs.readFile(path.join(scripts, file), 'utf8');
+    const found = source.match(/await bundle\(\{/g)?.length ?? 0;
+    if (!found) continue;
+    calls += found;
+    assert.equal(source.match(/enableCaching:\s*false/g)?.length, found, `${file}: every bundle() passes enableCaching: false`);
+  }
+  assert.ok(calls >= 3, 'the scan still finds the bundles of the studio');
+});

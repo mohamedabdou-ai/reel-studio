@@ -6,13 +6,14 @@ import {createRequire} from 'node:module';
 import path from 'node:path';
 import '../scripts/lib/project-tmp.mjs';
 import {ROOT} from '../scripts/lib/job-paths.mjs';
+import {pinnedBrowserExe} from '../scripts/lib/studio-lock.mjs';
 import {loadProjectScenePack, projectSceneBuild} from '../scripts/lib/project-scenes.mjs';
 import {normalizeGraphicsSpec} from '../scripts/lib/graphics-project.mjs';
 import {buildReviewApp} from '../scripts/lib/review-editor-build.mjs';
 
 const engineRequire = createRequire(new URL('../engine/package.json', import.meta.url));
 const REMOTION = path.join(ROOT, 'engine/node_modules/remotion/dist/esm/index.mjs').replaceAll('\\', '/');
-const browserExecutable = path.join(ROOT, '.remotion/chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe');
+const browserExecutable = path.join(ROOT, '.remotion', pinnedBrowserExe(ROOT));
 const needsBrowser = {skip: existsSync(browserExecutable) ? false : 'Installed local Chromium is absent; never download for a test.'};
 
 // A list that rises in, then grows a bar. Its values are a new object on every frame, exactly as ProjectScene hands them over.

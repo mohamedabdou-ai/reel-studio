@@ -31,6 +31,8 @@ import {BASELINE_FILE, BASELINE_SECTIONS, captureStyleBaselines} from '../script
 // Four more on the same day: the small line over a section-deck title is wiped in along its letters, with room above and below them; in the recorded font the picture is the same.
 // One more: the unit that reads down the edge of a kinetic-paper number stands on its plate in English copy too. See tests/scene-library-design-faults.test.mjs.
 // One more: the words the magazine shows as they are said are cut only by masks that have room for their dots and hamzas. See the same test.
+// 2026-12-24: seventeen calligraphic-receipts keys were re-recorded for Remotion 4.0.551: only the names React generates for the paper and ink masks changed.
+// With those names set aside, 4.0.521 (which still matched every recorded key) and 4.0.551 write the same markup.
 const fixture = v4Baseline(JSON.parse(await readFile(BASELINE_FILE, 'utf8')));
 // The recorded example files are passed back, so an example added to instructions/examples later changes nothing.
 const recordedExamples = Object.keys(fixture.parses).filter((key) => key.startsWith('example:')).map((key) => key.slice('example:'.length));

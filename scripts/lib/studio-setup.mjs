@@ -7,6 +7,7 @@ import {downloadVerified, sha256File} from './studio-download.mjs';
 import {checkEngineDependencies, dependencyProblem, moduleDirectoryProblem} from './engine-dependencies.mjs';
 import {classifySetupError, setupErrorHint} from './setup-failure.mjs';
 import {assertFreeSpace} from './setup-space.mjs';
+import {browserFolder} from './studio-lock.mjs';
 
 export const PACKAGES_TIMEOUT_MS = 60 * 60 * 1000;
 export const BROWSER_RETRY_DELAYS_MS = Object.freeze([5000, 20000, 60000]);
@@ -114,7 +115,7 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
   const space = (id) => assertFreeSpace(root, STEP_NEEDS[id], statfs ? {statfs} : {});
   const engine = at('engine');
   const browserOk = async (home) => (await sha256File(at(`${BROWSER_HOMES[home]}/${lock.browser.exe}`))) === lock.browser.exeSha256;
-  const browserDir = (home) => at(`${BROWSER_HOMES[home]}/chrome-headless-shell`);
+  const browserDir = (home) => at(`${BROWSER_HOMES[home]}/${browserFolder(lock.browser.exe)}`);
   const versionFile = home => path.join(browserDir(home), 'VERSION');
   const versionOk = async home => (await fs.readFile(versionFile(home), 'utf8').catch(error => {
     if (error.code !== 'ENOENT') throw error;
@@ -224,6 +225,14 @@ export function setupSteps(root, lock, {run = runProcess, sleep = wait, statfs, 
           if (!(await versionOk(home))) {
             await fs.rm(versionFile(home), {force: true});
             await fs.writeFile(versionFile(home), lock.browser.version, {flag: 'wx'});
+          }
+        }
+        // Remotion never deletes an older build, and the studio uses only the pinned one. A build that a running render holds stays.
+        for (const home of ['engine', ...copies]) {
+          const shell = path.dirname(browserDir(home));
+          for (const name of await fs.readdir(shell)) {
+            if (name === path.basename(browserDir(home))) continue;
+            await fs.rm(path.join(shell, name), {recursive: true, force: true}).catch((error) => log(`browser: could not remove the older ${name} (${error.code})`));
           }
         }
       },

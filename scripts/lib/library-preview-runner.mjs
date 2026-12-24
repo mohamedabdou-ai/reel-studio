@@ -125,7 +125,7 @@ export async function renderLibraryPreviews({out,keys=[],quality='draft',scale,c
   if(!(await fs.stat(path.join(bundleDir,'index.html')).catch(()=>null))){
     const {bundle}=requireFromEngine('@remotion/bundler'),{enableTailwind}=requireFromEngine('@remotion/tailwind-v4');
     const cwd=process.cwd();process.chdir(ENGINE);
-    try{await bundle({entryPoint:path.join(ENGINE,'src','library-preview','entry.ts'),outDir:bundleDir,publicDir,rootDir:ENGINE,rspack:true,enableCaching:true,bundlerOverride:enableTailwind});}
+    try{await bundle({entryPoint:path.join(ENGINE,'src','library-preview','entry.ts'),outDir:bundleDir,publicDir,rootDir:ENGINE,rspack:true,enableCaching:false,bundlerOverride:enableTailwind});}
     finally{process.chdir(cwd);}
     if(await fingerprint()!==sourceHash)throw new Error('Studio code changed during preview preparation; retry with the latest sources.');
   }

@@ -5,7 +5,7 @@ import {bundleEngine} from './helpers/engine-bundle.mjs';
 // The real @remotion/layout-utils over a page that only knows how wide a character is, so each look at the page can be counted.
 const looks = [];
 const width = (text, size) => Array.from(text).reduce((sum, ch) => sum + (ch === ' ' ? 0.3 : 'مسشصض'.includes(ch) ? 0.74 : 0.52) * size, 0);
-globalThis.window = {getComputedStyle: (node) => ({fontFamily: node.style.fontFamily})};
+globalThis.window = {getComputedStyle: (node) => ({fontFamily: node.style.fontFamily}), addEventListener: () => {}};
 globalThis.document = {createElement: () => ({style: {}, getBoundingClientRect() { const size = parseFloat(this.style.fontSize); looks.push(size); return {width: width(this.innerText, size), height: size * 1.3}; }}), body: {appendChild: () => {}, removeChild: () => {}}};
 
 let type;

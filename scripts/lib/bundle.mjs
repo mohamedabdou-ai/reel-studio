@@ -127,7 +127,9 @@ export async function getServeUrl({ force = false, edit, log = (m) => process.st
       publicDir: copyPublic ? path.join(ENGINE, 'public') : emptyPublic,
       rootDir: ENGINE,
       rspack: true,
-      enableCaching: true,
+      // Since 4.0.551 Remotion keeps this cache on disk: about 113 MB in engine/node_modules/.cache for every project with its own scenes, and
+      // nothing removes it. A bundle takes about two seconds without it, and the finished bundle is already kept in BUNDLE_CACHE.
+      enableCaching: false,
 
 
       bundlerOverride: config=>{

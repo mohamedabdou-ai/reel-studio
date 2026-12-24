@@ -3,6 +3,7 @@ import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {browserHomeProblem} from './studio-setup.mjs';
 import {sha256File} from './studio-download.mjs';
+import {browserFolder} from './studio-lock.mjs';
 
 const inside = (root, file) => {
   const relative = path.relative(path.resolve(root), path.resolve(file));
@@ -94,7 +95,7 @@ export async function seedPinnedArtifacts(cacheRoot, target, lock) {
   // The destination is .remotion/, so npm ci cannot remove the cached browser.
   for (const home of ['.remotion', 'engine/node_modules/.remotion']) {
     if (await sha256File(at(cacheRoot, `${home}/${lock.browser.exe}`)) !== lock.browser.exeSha256) continue;
-    const from = at(cacheRoot, `${home}/chrome-headless-shell`), to = at(target, '.remotion/chrome-headless-shell');
+    const folder = browserFolder(lock.browser.exe), from = at(cacheRoot, `${home}/${folder}`), to = at(target, `.remotion/${folder}`);
     await assertNoLinks(from);
     await fs.cp(from, to, {recursive: true});
     if (await sha256File(at(target, `.remotion/${lock.browser.exe}`)) !== lock.browser.exeSha256) throw new Error('Cached render browser changed while copying.');

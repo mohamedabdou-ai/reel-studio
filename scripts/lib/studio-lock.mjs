@@ -1,4 +1,4 @@
-import {promises as fs} from 'node:fs';
+import {promises as fs, readFileSync} from 'node:fs';
 import path from 'node:path';
 
 export const LOCK_FILE = 'versions.lock.json';
@@ -42,6 +42,7 @@ export function validateLock(lock) {
   if (!SEMVER.test(browser?.remotion ?? '')) problems.push('browser.remotion must be the Remotion version');
   if (!https(browser?.url)) problems.push('browser.url must be an https URL');
   if (!relative(browser?.exe) || !browser.exe.startsWith('chrome-headless-shell/')) problems.push('browser.exe must be a relative path under chrome-headless-shell/');
+  else if (!browser.exe.startsWith(`chrome-headless-shell/${browser.version}/win64/`)) problems.push('browser.exe must be under chrome-headless-shell/<browser.version>/win64/, where Remotion looks for it');
   if (!SHA256.test(browser?.exeSha256 ?? '')) problems.push('browser.exeSha256 must be 64 lowercase hex characters');
   checkSource(problems, 'browser', browser);
   if (!Array.isArray(lock.models) || lock.models.length === 0) problems.push('models must be a non-empty array');
@@ -85,6 +86,11 @@ export function validateLock(lock) {
   if (problems.length) throw new Error(`versions.lock.json is invalid:\n- ${problems.join('\n- ')}`);
   return lock;
 }
+
+/** The pinned render browser, relative to a browser home (.remotion/ or engine/node_modules/.remotion/). */
+export const pinnedBrowserExe = (root) => JSON.parse(readFileSync(path.join(root, LOCK_FILE), 'utf8')).browser.exe;
+/** Remotion keeps every browser build in a folder of its own, with a VERSION marker beside win64/. */
+export const browserFolder = (exe) => exe.split('/win64/')[0];
 
 export async function readLock(root) {
   return validateLock(JSON.parse(await fs.readFile(path.join(root, LOCK_FILE), 'utf8')));

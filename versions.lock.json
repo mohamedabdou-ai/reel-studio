@@ -36,13 +36,13 @@
     }
   },
   "browser": {
-    "version": "149.0.7790.0",
-    "remotion": "4.0.521",
-    "url": "https://storage.googleapis.com/chrome-for-testing-public/149.0.7790.0/win64/chrome-headless-shell-win64.zip",
-    "exe": "chrome-headless-shell/win64/chrome-headless-shell-win64/chrome-headless-shell.exe",
-    "exeSha256": "ec76dc3e69ffab9daddf0bbe7bf0a9e0a034b2d086741a0ae2ef6358a597537b",
+    "version": "158.0.8127.2-remotion-v3",
+    "remotion": "4.0.551",
+    "url": "https://remotion.media/chromium-headless-shell-win-x64-158.0.8127.2.zip?clear",
+    "exe": "chrome-headless-shell/158.0.8127.2-remotion-v3/win64/chrome-headless-shell-win64/chrome-headless-shell.exe",
+    "exeSha256": "40fcceffa39380a1188ead560d9dea125d1075284ad56448be0c1282e4f652a7",
     "license": "BSD-3-Clause (Chromium) and bundled third-party licenses",
-    "homepage": "https://developer.chrome.com/blog/chrome-headless-shell"
+    "homepage": "https://www.remotion.dev/docs/miscellaneous/chrome-headless-shell"
   },
   "models": [
     {

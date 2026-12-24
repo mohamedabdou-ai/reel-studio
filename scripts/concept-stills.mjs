@@ -91,7 +91,7 @@ export const stillName = ({ concept, style, mode, frame, guides, caption, ext })
 
 
 
-const SWITCHES = ['guides', 'png', 'no-bundle-cache', 'list', 'help', 'h'];
+const SWITCHES = ['guides', 'png', 'list', 'help', 'h'];
 
 
 
@@ -311,7 +311,7 @@ async function main() {
         publicDir,
         rootDir: ENGINE,
         rspack: true,
-        enableCaching: !args['no-bundle-cache'],
+        enableCaching: false,
         bundlerOverride: enableTailwind,
         onProgress: (p) => {
           if (p % 25 === 0) process.stderr.write(`bundle ${p}%\n`);

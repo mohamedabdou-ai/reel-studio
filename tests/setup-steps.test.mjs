@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {execFileSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
+import {createRequire} from 'node:module';
 import {promises as fs} from 'node:fs';
 import path from 'node:path';
 import {ROOT} from '../scripts/lib/project-paths.mjs';
@@ -10,6 +11,7 @@ import {npmCliBeside, resolveNpmCommand} from '../scripts/lib/npm-command.mjs';
 import {classifySetupError} from '../scripts/lib/setup-failure.mjs';
 import {quickChecks} from '../scripts/lib/studio-doctor.mjs';
 import {EDITOR_PACKAGES} from '../scripts/lib/engine-dependencies.mjs';
+import {browserFolder, validateLock} from '../scripts/lib/studio-lock.mjs';
 
 const lock = JSON.parse(await fs.readFile(path.join(ROOT, 'versions.lock.json'), 'utf8'));
 const roomy = {statfs: async () => ({bavail: 1e7, bsize: 4096})};
@@ -129,7 +131,7 @@ async function seedBrowser(home) {
   const exe = path.join(home, browserPin.exe);
   await fs.mkdir(path.dirname(exe), {recursive: true});
   await fs.writeFile(exe, 'test browser');
-  await fs.writeFile(path.join(home, 'chrome-headless-shell/VERSION'), browserPin.version);
+  await fs.writeFile(path.join(home, browserFolder(browserPin.exe), 'VERSION'), browserPin.version);
 }
 
 // Use the installed renderer's own lookup without launching Chrome or calling its downloader.
@@ -159,7 +161,7 @@ for (const cached of [false, true]) {
     for (const cwd of [root, engine]) {
       const home = rendererCache(cwd);
       assert.equal(await fs.readFile(path.join(home, browserPin.exe), 'utf8'), 'test browser');
-      assert.equal(await fs.readFile(path.join(home, 'chrome-headless-shell/VERSION'), 'utf8'), browserPin.version);
+      assert.equal(await fs.readFile(path.join(home, browserFolder(browserPin.exe), 'VERSION'), 'utf8'), browserPin.version);
     }
     const {checks} = await quickChecks(root, {lock, gitExe: null, readProfile: async () => ({}), runsTool: () => false});
     assert.equal(checks.location.ok, true);
@@ -199,7 +201,7 @@ test('a pinned executable with missing or stale VERSION markers is repaired befo
   await fs.writeFile(path.join(root, 'package.json'), '{}');
   const homes = ['engine/node_modules/.remotion', '.remotion', 'node_modules/.remotion'];
   for (const home of homes) await seedBrowser(path.join(root, home));
-  const marker = home => path.join(root, home, 'chrome-headless-shell/VERSION');
+  const marker = home => path.join(root, home, browserFolder(browserPin.exe), 'VERSION');
   await fs.writeFile(marker(homes[0]), 'old');
   await fs.unlink(marker(homes[2]));
   const browser = offlineBrowser(root);
@@ -207,6 +209,36 @@ test('a pinned executable with missing or stale VERSION markers is repaired befo
   await browser.run(() => {});
   for (const home of homes) assert.equal(await fs.readFile(marker(home), 'utf8'), browserPin.version);
   assert.equal(await browser.verify(), true);
+});
+
+test('an update keeps only the pinned browser: the older build goes once the new one is in place', async t => {
+  const root = await sandbox(t), homes = ['.remotion', 'engine/node_modules/.remotion', 'node_modules/.remotion'];
+  await fs.writeFile(path.join(root, 'package.json'), '{}');
+  for (const home of homes) {
+    const shell = path.join(root, home, 'chrome-headless-shell');
+    await fs.mkdir(path.join(shell, 'win64/chrome-headless-shell-win64'), {recursive: true});
+    await fs.writeFile(path.join(shell, 'win64/chrome-headless-shell-win64/chrome-headless-shell.exe'), 'older browser');
+    await fs.writeFile(path.join(shell, 'VERSION'), '149.0.7790.0');
+  }
+  await seedBrowser(path.join(root, homes[0]));
+  const browser = offlineBrowser(root);
+  assert.equal(await browser.verify(), false);
+  await browser.run(() => {});
+  assert.equal(await browser.verify(), true);
+  for (const home of homes) assert.deepEqual(await fs.readdir(path.join(root, home, 'chrome-headless-shell')), [browserPin.version], home);
+});
+
+test('the browser pin is the build the installed Remotion asks for, in the folder it looks in', () => {
+  const load = createRequire(path.join(ROOT, 'engine/package.json'));
+  const renderer = path.join(ROOT, 'engine/node_modules/@remotion/renderer');
+  const {getExpectedVersion} = load(path.join(renderer, 'dist/browser/BrowserFetcher.js'));
+  const {getChromeDownloadUrl} = load(path.join(renderer, 'dist/browser/get-chrome-download-url.js'));
+  const wanted = {version: null, chromeMode: 'headless-shell', platform: 'win64'};
+  assert.equal(lock.browser.remotion, load(path.join(renderer, 'package.json')).version);
+  assert.equal(lock.browser.version, getExpectedVersion(wanted));
+  assert.equal(lock.browser.url, getChromeDownloadUrl(wanted));
+  assert.equal(lock.browser.exe, `chrome-headless-shell/${lock.browser.version}/win64/chrome-headless-shell-win64/chrome-headless-shell.exe`);
+  assert.throws(() => validateLock({...lock, browser: {...lock.browser, version: '149.0.7790.0'}}), /browser\.exe must be under/);
 });
 
 for (const relative of ['node_modules', 'engine/node_modules/.remotion/chrome-headless-shell']) {

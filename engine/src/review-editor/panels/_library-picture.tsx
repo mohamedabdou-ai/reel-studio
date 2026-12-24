@@ -115,7 +115,7 @@ export const Picture = memo(function Picture({ shot, look, still, play, onEnd, o
   return (
     <div ref={box} dir="ltr" className="lb-picture"><div style={{ position: "absolute", left: 0, top: -width * cropTop(look.style, scene) }}>
       {width ? <Fail.Provider value={onFail}><Player key={scene.durationInFrames} ref={player} component={Drawing} inputProps={props} durationInFrames={scene.durationInFrames} fps={look.fps} compositionWidth={1080} compositionHeight={1920}
-        style={{ width, height: Math.round((width * 16) / 9) }} initialFrame={rest} loop={play === "loop"} initiallyMuted controls={false} numberOfSharedAudioTags={0} acknowledgeRemotionLicense /></Fail.Provider> : null}
+        style={{ width, height: Math.round((width * 16) / 9) }} initialFrame={rest} loop={play === "loop"} initiallyMuted controls={false} numberOfSharedAudioTags={0} preferredEffectBackend="webgl2" acknowledgeRemotionLicense /></Fail.Provider> : null}
     </div></div>
   );
 });

@@ -364,3 +364,15 @@ test('the full-length audio pass opens no more browser tabs than the picture ren
   assert.match(call, /[{,]\s*concurrency\s*[,}]/, 'the audio pass takes the chosen concurrency');
   assert.match(call, /chromiumOptions:\s*renderChromiumOptions\(/);
 });
+
+// Remotion 4.0.540+ draws effects with WebGPU when the browser offers it. The render has no graphics card to offer, so it stays on WebGL 2;
+// a preview left on "auto" would draw the film, paper and sunburst looks with other code than the video.
+test('every live preview draws effects with WebGL 2, as the render does', async () => {
+  const players = [];
+  for (const file of ['PreviewPlayer.tsx', 'panels/_library-picture.tsx']) {
+    const text = await readFile(new URL(`../engine/src/review-editor/${file}`, import.meta.url), 'utf8');
+    for (const call of text.matchAll(/<Player\b[\s\S]*?\/>/g)) players.push([file, call[0]]);
+  }
+  assert.equal(players.length, 2, 'both preview players were found');
+  for (const [file, call] of players) assert.match(call, /preferredEffectBackend="webgl2"/, `${file} pins the effect backend`);
+});

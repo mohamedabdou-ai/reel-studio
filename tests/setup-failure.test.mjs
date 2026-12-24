@@ -35,7 +35,7 @@ test('real setup errors map to their reason', () => {
     [new Error('whisper-cli.exe could not start because a required DLL is missing, most likely the Microsoft Visual C++ Redistributable (x64).'), 'missing-runtime'],
     [new Error('npm-cli.js did not finish within 3600 s and was stopped'), 'timeout'],
     [new Error('engine/node_modules must be a regular project-local directory, without junctions or symlinks.'), 'path'],
-    [new Error('The render browser does not match its pinned SHA-256 (149.0.7790.0); it was removed.'), 'hash'],
+    [new Error('The render browser does not match its pinned SHA-256 (158.0.8127.2-remotion-v3); it was removed.'), 'hash'],
     [new Error('There is not enough space on the disk.'), 'disk-full'],
     [new Error('فيه package.json في D:\\ فوق فولدر الاستوديو، فالرندر هيدوّر على المتصفح برّه الفولدر.'), 'path'],
     [new Error('Download failed (HTTP 422)'), 'unavailable'],
